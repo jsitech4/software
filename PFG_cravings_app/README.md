@@ -54,6 +54,29 @@ After a staff member verifies their PIN, they can check their own balance on the
 
 Cancelled orders are excluded from debt calculations. Orders with confirmed payment allocations cannot be cancelled or reduced below their confirmed payment total; this prevents orphaned payments and negative balances.
 
+### Optional wallet and Buy Now, Pay Later
+
+The original bank-transfer flow remains the default. Wallet funding, wallet checkout, and credit checkout are all **off** after installation. An administrator can enable or disable each one in **Settings → Optional payment modules**. The single **Enable wallet & credit payments** switch is the emergency fallback: turning it off immediately returns new orders to the original transfer-only experience without erasing wallet balances or credit debts.
+
+When enabled, staff can create a 30-minute wallet funding request, transfer the exact amount with the displayed reference, and the administrator confirms the received transfer in **Wallet & credit**. Wallet payments are recorded in an append-only ledger. A wallet-paid order can be refunded by the administrator through the refund endpoint, which credits the staff wallet and cancels the order. Individual credit limits are set in **Wallet & credit**; credit purchases create a separate credit debt and administrator-confirmed repayments reduce it.
+
+### Paystack Checkout
+
+Manual bank transfer remains available and always requires seller confirmation. Paystack Checkout is a separate optional method: the browser opens the Paystack-hosted checkout and this server verifies the provider transaction before marking an order paid. The app does not use Dedicated Virtual Accounts, and it does not require an inbound webhook or public access to the office server.
+
+Set these values in the server-only `.env`, restart the service, then enable **Paystack Checkout** in **Admin → Settings**:
+
+```text
+PFG_PAYSTACK_ENABLED=1
+PFG_PAYSTACK_MODE=test
+PFG_PAYSTACK_SECRET_KEY=sk_test_...
+PFG_PAYSTACK_TIMEOUT_SECONDS=12
+PFG_PAYSTACK_VERIFY_INTERVAL_SECONDS=20
+PFG_PAYSTACK_MAX_VERIFY_CHECKS=10
+```
+
+Use a Paystack test secret key until checkout and verification have been tested. Switch `PFG_PAYSTACK_MODE` to `live` and replace the key with the live secret only after the account is ready. The secret is never stored in SQLite or sent to a browser. Paystack controls which channels, including Pay with Transfer, appear in Checkout; the app does not claim that a channel is enabled until Paystack presents it. For account setup and channels, use [Accept Payments](https://paystack.com/docs/payments/accept-payments/) and [Payment Channels](https://paystack.com/docs/payments/payment-channels/). Verification follows Paystack’s [Verify Payments](https://paystack.com/docs/payments/verify-payments/) endpoint. A later public-webhook deployment must separately implement and protect the signed flow described in [Webhooks](https://paystack.com/docs/payments/webhooks/).
+
 ## Official production domain
 
 The official public deployment URLs are:
@@ -85,6 +108,12 @@ PFG_ENV=development
 PFG_SECURE_COOKIES=0
 PFG_PUBLIC_ORIGIN=
 PFG_CORS_ORIGINS=
+PFG_PAYSTACK_ENABLED=0
+PFG_PAYSTACK_MODE=test
+PFG_PAYSTACK_SECRET_KEY=
+PFG_PAYSTACK_TIMEOUT_SECONDS=12
+PFG_PAYSTACK_VERIFY_INTERVAL_SECONDS=20
+PFG_PAYSTACK_MAX_VERIFY_CHECKS=10
 ```
 
 For production, copy [`deploy/.env.production.example`](deploy/.env.production.example) to the server-side `.env`. Its fail-closed settings require the canonical HTTPS origin, exact CORS allowlist, and secure cookies. When deploying behind a proxy, keep the application on a protected loopback listener. Never port-forward the application port to the public internet.

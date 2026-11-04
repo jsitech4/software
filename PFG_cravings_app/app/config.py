@@ -38,6 +38,18 @@ MDNS_ENABLED=os.getenv('PFG_MDNS_ENABLED','0')=='1'
 MDNS_HOSTNAME=os.getenv('PFG_MDNS_HOSTNAME','pfgcravings.local').strip().lower().rstrip('.')
 MDNS_ADDRESS=os.getenv('PFG_MDNS_ADDRESS','').strip()
 
+# Checkout is deliberately configured outside the database and outside the
+# browser.  A LAN installation does not need a public callback URL because the
+# server verifies a transaction when a staff member or seller asks it to.
+PAYSTACK_SECRET_KEY=os.getenv('PFG_PAYSTACK_SECRET_KEY','').strip()
+PAYSTACK_MODE=os.getenv('PFG_PAYSTACK_MODE','test').strip().lower()
+PAYSTACK_ENABLED=os.getenv('PFG_PAYSTACK_ENABLED','0').strip().lower() in ('1','true','yes','on')
+PAYSTACK_TIMEOUT_SECONDS=max(3,min(30,int(os.getenv('PFG_PAYSTACK_TIMEOUT_SECONDS','12'))))
+PAYSTACK_VERIFY_INTERVAL_SECONDS=max(5,min(300,int(os.getenv('PFG_PAYSTACK_VERIFY_INTERVAL_SECONDS','20'))))
+PAYSTACK_MAX_VERIFY_CHECKS=max(1,min(30,int(os.getenv('PFG_PAYSTACK_MAX_VERIFY_CHECKS','10'))))
+if PAYSTACK_MODE not in ('test','live'):
+    raise RuntimeError('PFG_PAYSTACK_MODE must be test or live.')
+
 if ENVIRONMENT=='production':
     if PUBLIC_ORIGIN!='https://pfgcravings.com':
         raise RuntimeError('Production requires PFG_PUBLIC_ORIGIN=https://pfgcravings.com.')

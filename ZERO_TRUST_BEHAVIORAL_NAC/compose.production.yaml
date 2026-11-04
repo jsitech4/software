@@ -1,0 +1,24 @@
+services:
+  caddy:
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./infra/caddy/Caddy.productionfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+  api:
+    environment:
+      LOCAL_DEMO_MODE: "false"
+    restart: unless-stopped
+  authz-adapter:
+    restart: unless-stopped
+  envoy:
+    restart: unless-stopped
+  postgres:
+    restart: unless-stopped
+  redis:
+    restart: unless-stopped
+volumes:
+  caddy-data: {}
+  caddy-config: {}
+

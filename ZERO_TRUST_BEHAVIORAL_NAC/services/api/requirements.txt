@@ -1,0 +1,16 @@
+fastapi==0.162.0
+uvicorn[standard]==0.41.0
+sqlalchemy==2.1.6
+psycopg[binary]==3.3.2
+pydantic==2.14.1
+pydantic-settings==2.16.2
+httpx==0.28.1
+scikit-learn==1.9.1
+numpy==2.4.3
+joblib==1.4.2
+pytest==8.3.4
+pytest-cov==6.0.0
+ruff==0.8.4
+alembic==1.14.0
+PyJWT[crypto]==2.10.1
+

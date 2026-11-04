@@ -18,27 +18,72 @@ def local_time(value):
     try:return datetime.fromisoformat(value).astimezone(ZoneInfo('Africa/Lagos')).strftime('%d %b %Y, %I:%M %p')
     except Exception:return str(value)
 
-def fetch_orders(db,session_id=None,start=None,end=None,payment_status=None,fulfilment_status='active'):
-    clauses=['1=1'];args=[]
+def order_note(value):
+    """Return a safe, consistently line-broken persisted order note."""
+    return str(value or '').replace('\r\n','\n').replace('\r','\n')
+
+def fetch_orders(
+    db,
+    session_id=None,
+    start=None,
+    end=None,
+    payment_status=None,
+    fulfilment_status='active'
+):
+    clauses = ['1=1']
+    args = []
+
     if session_id is not None:
-        clauses.append('o.session_id=?');args.append(session_id)
+        clauses.append('o.session_id=?')
+        args.append(session_id)
+
     if start:
-        clauses.append("date(o.created_at,'+01:00')>=?");args.append(start)
+        clauses.append("date(o.created_at,'+01:00')>=?")
+        args.append(start)
+
     if end:
-        clauses.append("date(o.created_at,'+01:00')<=?");args.append(end)
+        clauses.append("date(o.created_at,'+01:00')<=?")
+        args.append(end)
+
     if payment_status:
-        clauses.append('o.payment_status=?');args.append(payment_status)
-    if fulfilment_status=='active':
+        clauses.append('o.payment_status=?')
+        args.append(payment_status)
+
+    if fulfilment_status == 'active':
         clauses.append("o.fulfilment_status!='cancelled'")
-    elif fulfilment_status!='all':
-        clauses.append('o.fulfilment_status=?');args.append(fulfilment_status)
-    rows=db.execute('SELECT o.*,s.full_name staff_name,os.session_date FROM orders o JOIN staff s ON s.id=o.staff_id JOIN order_sessions os ON os.id=o.session_id WHERE '+' AND '.join(clauses)+' ORDER BY o.created_at,o.id',args).fetchall()
-    result=[]
+    elif fulfilment_status != 'all':
+        clauses.append('o.fulfilment_status=?')
+        args.append(fulfilment_status)
+
+    rows = db.execute(
+        'SELECT o.*, s.full_name staff_name, os.session_date '
+        'FROM orders o '
+        'JOIN staff s ON s.id=o.staff_id '
+        'JOIN order_sessions os ON os.id=o.session_id '
+        'WHERE ' + ' AND '.join(clauses) +
+        ' ORDER BY o.created_at, o.id',
+        args
+    ).fetchall()
+
+    result = []
+
     for r in rows:
-        data=dict(r)
-        data['items']=[dict(i) for i in db.execute('SELECT name_snapshot,quantity,unit_kobo,line_kobo FROM order_items WHERE order_id=? ORDER BY id',(r['id'],))]
+        data = dict(r)
+        data['items'] = [
+            dict(i) for i in db.execute(
+                'SELECT name_snapshot, quantity, unit_kobo, line_kobo '
+                'FROM order_items WHERE order_id=? ORDER BY id',
+                (r['id'],)
+            ).fetchall()
+        ]
+
+        # Keep the field explicit in the report result, including legacy NULLs.
+        data['notes'] = order_note(data.get('notes'))
+
         result.append(data)
+
     return result
+
 
 def generate_report(db,kind,session_id=None,start=None,end=None,payment_status=None,fulfilment_status='active'):
     rows=fetch_orders(db,session_id,start,end,payment_status,fulfilment_status)
@@ -57,6 +102,7 @@ def generate_report(db,kind,session_id=None,start=None,end=None,payment_status=N
     styles.add(ParagraphStyle(name='ReportTitle',fontName='Helvetica-Bold',fontSize=11,leading=15,textColor=INK,spaceAfter=7))
     styles.add(ParagraphStyle(name='SmallPFG',fontName='Helvetica',fontSize=8,leading=11,textColor=INK))
     styles.add(ParagraphStyle(name='TinyPFG',fontName='Helvetica',fontSize=7,leading=9,textColor=INK,wordWrap='CJK'))
+    styles.add(ParagraphStyle(name='OrderNotePFG',fontName='Helvetica',fontSize=7.5,leading=10,textColor=INK,wordWrap='CJK'))
     styles.add(ParagraphStyle(name='SmallWhitePFG',fontName='Helvetica-Bold',fontSize=8,leading=11,textColor=colors.white))
     styles.add(ParagraphStyle(name='SectionPFG',fontName='Helvetica-Bold',fontSize=11,leading=15,textColor=NAVY,spaceBefore=14,spaceAfter=7))
     P=lambda v,style='SmallPFG':Paragraph(escape(str(v)),styles[style])
@@ -70,12 +116,19 @@ def generate_report(db,kind,session_id=None,start=None,end=None,payment_status=N
     s_table.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,-1),LIGHT),('VALIGN',(0,0),(-1,-1),'MIDDLE'),('BOTTOMPADDING',(0,0),(-1,-1),8),('TOPPADDING',(0,0),(-1,-1),8),('LINEBELOW',(0,0),(-1,-2),0.5,colors.HexColor('#DCE2EA'))]))
     story.extend([s_table,Spacer(1,12)])
     if kind=='orders':
-        head=['#','Staff / Reference','Items / quantities','Total','Payment','Date']
+        head=['#','Staff / reference / note','Items / quantities','Total','Payment','Date']
         tabledata=[[P(x,'SmallWhitePFG') for x in head]]
         for idx,o in enumerate(rows,1):
-            items='\n'.join(f"{i['name_snapshot']} x{i['quantity']} @ {money(i['unit_kobo'])}" for i in o['items'])
             item_html='<br/>'.join(escape(f"{i['name_snapshot']} x{i['quantity']} @ {money(i['unit_kobo'])}") for i in o['items'])
-            tabledata.append([P(idx,'TinyPFG'),Paragraph(escape(o['staff_name'])+'<br/><font color="#667085">'+escape(o['reference'])+'</font>',styles['TinyPFG']),Paragraph(item_html,styles['TinyPFG']),P(money(o['total_kobo']),'TinyPFG'),P(('CANCELLED' if o['fulfilment_status']=='cancelled' else {'verified':'Verified','claimed':'Claimed','unpaid':'Unpaid'}[o['payment_status']]),'TinyPFG'),P(local_time(o['created_at']),'TinyPFG')])
+            note=order_note(o.get('notes'))
+            staff_html='<b>'+escape(str(o['staff_name']))+'</b><br/><font color="#667085">'+escape(str(o['reference']))+'</font>'
+            if note.strip():
+                # Keep the note in its owner's row so the seller can identify
+                # the requesting customer at a glance.
+                staff_html+='<br/><br/><font color="#181F63"><b>Order note:<br/>'+escape(note).replace('\n','<br/>')+'</b></font>'
+            method='Paystack' if o.get('payment_source')=='paystack' or o.get('payment_method')=='paystack' else 'Manual transfer'
+            status='CANCELLED' if o['fulfilment_status']=='cancelled' else {'verified':'Verified','claimed':'Claimed','unpaid':'Unpaid'}[o['payment_status']]
+            tabledata.append([P(idx,'TinyPFG'),Paragraph(staff_html,styles['OrderNotePFG']),Paragraph(item_html,styles['TinyPFG']),P(money(o['total_kobo']),'TinyPFG'),P(status+'<br/>'+method,'TinyPFG'),P(local_time(o['created_at']),'TinyPFG')])
         if not rows:tabledata.append([P('No orders found.'),P(''),P(''),P(''),P(''),P('')])
         widths=[9*mm,42*mm,57*mm,27*mm,19*mm,24*mm]
         story.append(make_table(tabledata,widths))
@@ -141,7 +194,10 @@ def generate_debt_report(db,staff_id=None):
     archive=DATA_DIR/'reports'/stamp;archive.mkdir(parents=True,exist_ok=True);(archive/filename).write_bytes(raw)
     return raw,filename
 
-def make_table(data,widths):
+def make_table(data,widths,note_rows=()):
     t=Table(data,colWidths=widths,repeatRows=1,hAlign='LEFT')
-    t.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,0),NAVY),('VALIGN',(0,0),(-1,-1),'TOP'),('ROWBACKGROUNDS',(0,1),(-1,-1),[colors.white,colors.HexColor('#F7F8FB')]),('LINEBELOW',(0,0),(-1,-1),0.35,colors.HexColor('#E2E5ED')),('LEFTPADDING',(0,0),(-1,-1),6),('RIGHTPADDING',(0,0),(-1,-1),6),('TOPPADDING',(0,0),(-1,-1),8),('BOTTOMPADDING',(0,0),(-1,-1),8)]))
+    style=[('BACKGROUND',(0,0),(-1,0),NAVY),('VALIGN',(0,0),(-1,-1),'TOP'),('ROWBACKGROUNDS',(0,1),(-1,-1),[colors.white,colors.HexColor('#F7F8FB')]),('LINEBELOW',(0,0),(-1,-1),0.35,colors.HexColor('#E2E5ED')),('LEFTPADDING',(0,0),(-1,-1),6),('RIGHTPADDING',(0,0),(-1,-1),6),('TOPPADDING',(0,0),(-1,-1),8),('BOTTOMPADDING',(0,0),(-1,-1),8)]
+    for row in note_rows:
+        style.extend([('SPAN',(1,row),(-1,row)),('TOPPADDING',(1,row),(-1,row),2),('BOTTOMPADDING',(1,row),(-1,row),8)])
+    t.setStyle(TableStyle(style))
     return t

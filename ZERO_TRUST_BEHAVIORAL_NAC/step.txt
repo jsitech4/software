@@ -1,0 +1,257 @@
+ZERO-TRUST BEHAVIORAL NAC — CONTINUATION HANDOFF
+Updated: 2026-10-29 (Africa/Lagos)
+
+Purpose
+-------
+This file records the actual state of this local research prototype so a later
+Codex session can continue without repeating completed work. The authoritative
+technical specification remains CODEX_FULL_BUILD_PROMPT_ZERO_TRUST_BEHAVIORAL_NAC.md.
+Never place passwords, API keys, session cookies, access tokens, or research
+participant data in this file.
+
+User constraints
+----------------
+- Do not initialize Git, change branches, commit, pull, push, or modify remotes.
+- Preserve existing valid work and unrelated changes.
+- Do not invent research data, test results, model accuracy, or deployment success.
+- Explain clearly any steps that require real participants, infrastructure access,
+  or the user's approval.
+
+Completed implementation work
+-----------------------------
+- Full Docker Compose development stack created and built: PostgreSQL, Redis,
+  Keycloak, FastAPI API, Caddy edge proxy, Envoy, authorization adapter,
+  participant web app, administrator web app, and protected resource.
+- FastAPI backend includes database models/migrations, consent and withdrawal
+  endpoints, devices/enrollment records, behavior telemetry validation,
+  risk decisions, model artifact lifecycle, OIDC Authorization Code + PKCE BFF,
+  cookie sessions, CSRF protection, audit records, and authorization endpoints.
+- Envoy external authorization and server-side authorization adapter enforce
+  protected-resource access. Protected upstream has no host port published.
+- Keycloak realm configuration, OPA baseline policy, Docker deployment files,
+  documentation, and tests were added.
+- Automated tests previously passed: 16 tests passed (one joblib deprecation
+  warning). This is not evidence of participant-study validity or ML accuracy.
+- Runtime checks previously passed: Compose configuration, migrations through
+  0003_research_operations, API liveness, OIDC discovery, BFF PKCE initiation,
+  anonymous protected-resource denial, valid-session authorization, revocation
+  denial, consent/device/enrollment/withdrawal APIs, and behavior submission
+  reporting insufficient_evidence when no approved model exists.
+
+Current local runtime state
+---------------------------
+- Docker engine is running.
+- Keycloak and Caddy are running and reachable through http://localhost.
+- Main URLs:
+  participant app:  http://localhost/
+  administrator UI: http://localhost/admin/
+  API liveness:     http://localhost/api/v1/health/live
+  Keycloak admin:   http://localhost/idp/admin/master/console/
+- User has confirmed that the Keycloak Administration Console is open.
+- Bootstrap administrator password rotation was completed and verified by a
+  successful sign-out/sign-in. The password was not disclosed to Codex.
+
+Keycloak troubleshooting already resolved
+-----------------------------------------
+- KEYCLOAK_PUBLIC_HOSTNAME in the local .env was changed to
+  http://localhost/idp and Keycloak was recreated.
+- Caddy /idp/ response policy permits Keycloak's required inline import map and
+  uses X-Frame-Options SAMEORIGIN for Keycloak only. Other app routes retain
+  X-Frame-Options DENY.
+- The built-in Keycloak security-admin-console client redirect URI is currently
+  /admin/master/console/* (this is correct: Keycloak adds the /idp relative path).
+- The Keycloak login endpoint was verified to return the normal sign-in form.
+- Temporary Caddy request tracing used during diagnosis has been removed.
+
+Current user action / exact next step
+-------------------------------------
+Status: synthetic participant BFF login, TOTP verification, consent, privacy-
+limited device registration, and enrollment start were completed on 2026-10-30.
+No QR code, TOTP code, password, token, or browser cookie was shared with Codex.
+The next step is one local, non-sensitive practice-window submission after the
+server-side local-demo data-exclusion safeguard has been deployed.
+
+1. Switch from the Master realm to the imported zero-trust-nac realm.
+2. A synthetic local account named demo-participant has been created; no real
+   participant identity or data was used.
+3. Completed: the test account has a private non-temporary password, only the
+   participant role, a Keycloak OTP credential, and no remaining Configure OTP
+   required action.
+4. Completed: a clean private-browser BFF login returned to the participant
+   portal. Server-side audit metadata showed AMR otp and authentication strength
+   2; session state was authenticated-unenrolled as expected before consent.
+5. Completed: active synthetic behavioral-research consent was recorded with
+   export eligibility false while MFA strength remained 2.
+6. Completed: consent-gated enrollment started and `demo-browser-1` was registered
+   with only coarse browser/screen/time-zone context.
+7. Completed: migration `0004_non_research_enrollment` is applied and local-demo
+   mode is active. One non-sensitive practice observation was accepted. The server
+   labelled it a non-research local functional test, excluded it from behavioural-
+   model training, and advanced the active enrollment to one usable window. The
+   risk result was `insufficient_evidence` because no approved model exists.
+8. Completed: an authenticated request to `/protected/documents/` passed through
+   Caddy, Envoy, and the internal authorization adapter and returned HTTP 403.
+   After fixing a trailing-slash normalization defect, the audited policy reason
+   is `enrollment_or_observation_insufficient`, which is the intended fail-closed
+   result for excluded test data without an approved model.
+9. Completed: gateway decisions are now persisted as authorization-decision and
+   enforcement-action records. The verified denial records matching expected and
+   actual Envoy outcomes. The administrator dashboard now has RBAC-protected,
+   server-backed overview, pseudonymous participants, sessions, model registry,
+   and recent audit views. It still needs a browser check using a separate
+   synthetic administrator account.
+10. Completed: security and build verification now has 20 passing tests and one
+    third-party deprecation warning. Both web applications build, Compose config
+    validates, all administrator routes register, and an unauthenticated admin
+    overview request returned HTTP 401. NEXT: create and use a separate synthetic
+    `demo-admin` Keycloak account with only the `admin` realm role to verify the
+    authorized dashboard path.
+11. Completed: the administrator API/dashboard now also requires server-verified
+    MFA strength 2, not only the `admin` role. When creating `demo-admin`, assign
+    `admin` and add the Keycloak **Configure OTP** required action. Do not assign
+    the participant role and do not reuse the Keycloak bootstrap administrator.
+12. Completed: the local `demo-participant` Keycloak profile was confirmed to use
+    synthetic profile values, including `demo-participant@example.test`. No real
+    email address is required or intended for local functional accounts.
+13. Completed: fixed the blank `/admin/` page. Its static assets now remain under
+    `/admin/assets/` rather than being served by the participant application.
+    The admin container was rebuilt and 21 tests pass (plus the known third-party
+    deprecation warning). NEXT: hard-refresh `/admin/`, sign in as `demo-admin`,
+    and complete its Keycloak OTP setup.
+14. Completed: fixed BFF role propagation. Keycloak had correctly assigned
+    `demo-admin` the `admin` realm role and OTP credential, but the ID token did
+    not expose realm roles, so the backend safely treated the account as a
+    participant. The `realm-roles-id-token` mapper now emits `realm_access.roles`
+    and was read back from the running realm. The suite has 22 passing tests plus
+    the known third-party deprecation warning. NEXT: close all Incognito windows,
+    open a fresh one at `http://localhost/admin/`, and sign in as `demo-admin`
+    again so Keycloak issues a new ID token containing the role.
+15. Completed: fixed application-role synchronization. The newly issued token
+    contained `admin`, but the app had retained the account's old participant
+    record from before the mapper fix. On every validated login the app now
+    synchronizes the signed Keycloak realm role and audits the change. API and
+    adapter were rebuilt; 23 tests pass plus the known third-party deprecation
+    warning. NEXT: repeat one fresh `demo-admin` login to verify the dashboard.
+16. Completed: synthetic `demo-admin` completed OTP/MFA login and loaded the
+    RBAC-protected dashboard. Backend records confirm `admin` role and MFA
+    strength 2, while the audit trail records the signed role claim and the
+    participant-to-admin role synchronization. Dashboard contents are
+    pseudonymous operational metadata only; this is local functional evidence,
+    not a production or real-study result.
+17. Completed: local synthetic revoke-next-request enforcement. The MFA admin
+    used the dashboard's CSRF-protected Revoke action on an active participant
+    session. On the participant's next protected-resource reload, the server
+    recorded `deny: session_not_active`, revoked-session evidence, a gateway
+    revoke audit event, and matching expected/actual Envoy deny action. An audit
+    gap in the inactive-session branch was found, fixed, rebuilt, and retested.
+    The suite now has 25 passing tests plus the known third-party deprecation
+    warning.
+18. Completed: full `scripts/verify-all.ps1` verification passed. It ran Ruff,
+    25 tests (JUnit written to `artifacts/test-reports/pytest.xml`), both web
+    builds, npm dependency audits (zero reported vulnerabilities), and Compose
+    configuration validation. The only warning is the known third-party joblib
+    deprecation warning.
+
+2026-10-30 runtime note
+------------------------
+- The demo-participant first-login form was completed with synthetic profile
+  values and returned to the participant portal.
+- API callback logs showed HTTP 303 completion, but the participant UI does not
+  yet display current session state. This is a UI gap; server-side validation is
+  still required before claiming the BFF test complete.
+- A security finding was identified: default Uvicorn access logging can expose
+  OIDC callback query strings. The API Docker command was changed to use
+  --no-access-log; database audit events remain the approved evidence source.
+- TOTP enrollment was confirmed through the synthetic user's Keycloak OTP
+  credential. Initial sessions recorded strength 1, revealing missing AMR
+  execution references. After the AMR mapper/references were installed, a clean
+  login recorded AMR otp and strength 2. MFA BFF integration is now evidenced
+  for this synthetic local account only.
+- The current browser-flow password and OTP executions have now been given AMR
+  references `pwd` and `otp`. An idempotent scripts/configure-keycloak-amr.ps1
+  applies this setting on future local starts; scripts/start-dev.ps1 invokes it.
+- The script was executed successfully against the current realm and Keycloak
+  read-back confirmed both reference values.
+- The participant portal was rebuilt to display the server-reported role and
+  authentication strength instead of always showing a generic sign-in message.
+- The participant consent checkbox and withdrawal button now call the backend
+  consent endpoints with CSRF protection; they are no longer visual-only controls.
+  The updated API and participant portal rebuilt successfully and the API health
+  endpoint returned 200. The in-container pytest invocation emitted only cache
+  permission warnings and did not run the repository test suite from that path.
+- The current synthetic participant has active consent. Backend verification found
+  `demo-browser-1` registered and an in-progress enrollment containing only
+  privacy-limited context. No practice-window data has been submitted yet.
+- A server-controlled `LOCAL_DEMO_MODE` safeguard is being deployed before
+  practice-window testing. Development Compose uses it to mark local functional
+  telemetry and enrollment as non-research and exclude those windows from model
+  training. Production Compose forces the mode to false. This classification
+  means excluded test data; it does not claim a person's interactions were
+  fabricated.
+- Migration `0004_non_research_enrollment` was applied to the local PostgreSQL
+  database. The rebuilt API reported local-demo mode as true and was healthy.
+- Repository verification after this change: Ruff passed; 17 pytest tests passed
+  with one dependency deprecation warning; both React applications built; and
+  Docker Compose configuration validated. These are local functional results,
+  not evidence of ML accuracy or real-study readiness.
+- The first submitted local practice window was verified server-side: the active
+  local enrollment has one usable window and is marked non-research; the one
+  stored behavior window is synthetic/excluded from training; zero stored windows
+  are eligible for model training; and the risk result is `insufficient_evidence`
+  with reason `no_approved_model`. No raw typed sentence was inspected or stored.
+- Protected-resource enforcement was browser-verified with the signed-in synthetic
+  user. The initial 403 exposed a policy route-normalization bug (`role_not_authorized`
+  for a trailing slash). It was fixed, regression-tested, rebuilt, and rechecked;
+  the new audited reason is `enrollment_or_observation_insufficient`. The protected
+  resource remains intentionally denied. The focused suite now has 18 passing tests
+  and the existing third-party deprecation warning.
+- For the next MFA verification, close every incognito/private browser window to
+  clear Keycloak SSO cookies, then use a brand-new private window for the login.
+
+Important local configuration safety note
+-----------------------------------------
+- Earlier generated SESSION_SIGNING_SECRET and INTERNAL_AUTHZ_TOKEN were checked
+  only for presence/length after the user corrected the secret-generation command.
+  They must never be printed or copied into chat/logs.
+- Do not expose .env content in terminal output. When checking configuration,
+  report only booleans, service status, or non-sensitive metadata.
+
+Remaining acceptance work / known gaps
+--------------------------------------
+- Complete real Keycloak admin login, MFA/TOTP enrollment, participant accounts,
+  roles, and step-up authentication validation.
+- Wire the participant UI consent control to the backend consent endpoint and
+  complete the participant enrollment/user journey in the UI.
+- Build the remaining research/admin dashboards, pagination/event views, export
+  workflow, and complete experiment evaluation/reporting (including session-grouped
+  validation and thresholds). Do not claim ML results until real approved study
+  data and protocol are available.
+- Add proportionate security/load/browser tests (for example Playwright) and
+  run them honestly; rate limiting remains unimplemented.
+- Finalize production deployment procedures/TLS/secret management only with actual
+  infrastructure information and user approval.
+- No real participant data has been collected. No physical network-access-control
+  hardware or real production network integration has been validated.
+
+Useful status and documentation files
+-------------------------------------
+- CODEX_FULL_BUILD_PROMPT_ZERO_TRUST_BEHAVIORAL_NAC.md  (authoritative spec)
+- README.md
+- docs/IMPLEMENTATION_PROGRESS.md
+- docs/ARCHITECTURE.md and other docs/ files
+- compose.yaml, compose.production.yaml
+- infra/caddy/Caddyfile
+- infra/keycloak/realm.json
+- services/api/ and apps/
+
+Safe commands commonly needed
+-----------------------------
+- docker compose ps
+- docker compose logs --tail 100 <service>
+- docker compose up -d
+- curl.exe -sS http://localhost/api/v1/health/live
+- docker compose exec -T api pytest -q  (if the API container has test tooling)
+
+Do not run destructive Git commands. Do not delete Docker volumes or project
+files without explicit user instruction; doing so would remove local data and
+Keycloak configuration.

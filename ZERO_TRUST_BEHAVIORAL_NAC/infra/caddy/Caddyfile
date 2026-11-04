@@ -1,0 +1,59 @@
+:80 {
+  header {
+    -Server
+    X-Content-Type-Options "nosniff"
+    Referrer-Policy "no-referrer"
+    Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  }
+  handle /api/* {
+    header {
+      Content-Security-Policy "default-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'"
+      X-Frame-Options "DENY"
+    }
+    reverse_proxy api:8000
+  }
+  handle /idp/* {
+    # Keycloak 26's administration UI uses an inline import map to resolve
+    # its ESM dependencies.  Keep this exception scoped to the IdP route.
+    reverse_proxy keycloak:8080 {
+      header_down Content-Security-Policy "default-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"
+      header_down X-Frame-Options "SAMEORIGIN"
+    }
+  }
+  handle /admin/* {
+    header {
+      Content-Security-Policy "default-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'"
+      X-Frame-Options "DENY"
+    }
+    uri strip_prefix /admin
+    reverse_proxy admin-web:8080
+  }
+  @protected_with_session {
+    path /protected/*
+    header_regexp session Cookie (?i)(?:^|;\s*)zt_session=([^;]+)
+  }
+  handle @protected_with_session {
+    header {
+      Content-Security-Policy "default-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'"
+      X-Frame-Options "DENY"
+    }
+    reverse_proxy envoy:8080 {
+      header_up -X-Session-ID
+    }
+  }
+  handle /protected/* {
+    header {
+      Content-Security-Policy "default-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'"
+      X-Frame-Options "DENY"
+    }
+    respond "session cookie required" 403
+  }
+  handle {
+    header {
+      Content-Security-Policy "default-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'"
+      X-Frame-Options "DENY"
+    }
+    reverse_proxy participant-web:8080
+  }
+}
+

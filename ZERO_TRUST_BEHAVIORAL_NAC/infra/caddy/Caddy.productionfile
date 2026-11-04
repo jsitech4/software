@@ -1,0 +1,37 @@
+{$PUBLIC_HOSTNAME} {
+  encode zstd gzip
+  header {
+    -Server
+    Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    X-Content-Type-Options "nosniff"
+    Referrer-Policy "no-referrer"
+    X-Frame-Options "DENY"
+    Content-Security-Policy "default-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'"
+  }
+  handle /api/* {
+    reverse_proxy api:8000
+  }
+  handle /idp/* {
+    reverse_proxy keycloak:8080
+  }
+  handle /admin/* {
+    uri strip_prefix /admin
+    reverse_proxy admin-web:8080
+  }
+  @protected_with_session {
+    path /protected/*
+    header_regexp session Cookie (?i)(?:^|;\s*)zt_session=([^;]+)
+  }
+  handle @protected_with_session {
+    reverse_proxy envoy:8080 {
+      header_up -X-Session-ID
+    }
+  }
+  handle /protected/* {
+    respond "session cookie required" 403
+  }
+  handle {
+    reverse_proxy participant-web:8080
+  }
+}
+

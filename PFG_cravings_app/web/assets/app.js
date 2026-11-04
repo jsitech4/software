@@ -2,14 +2,24 @@
 const app = document.querySelector("#app");
 const N = "/api";
 const PRODUCT_IMAGE_FALLBACK = "/assets/image-not-available.svg";
+const BUYER_SESSION_MARKER = "pfg-buyer-session-active";
+const ADMIN_SESSION_MARKER = "pfg-admin-session-active";
+const hasSessionMarker = (key) => sessionStorage.getItem(key) === "1";
+const setSessionMarker = (key) => sessionStorage.setItem(key, "1");
+const clearSessionMarker = (key) => sessionStorage.removeItem(key);
 const state = {
   bootstrap: null,
   admin: null,
   adminData: null,
+  adminSettings: null,
   adminProducts: [],
   adminEdit: null,
   buyer: null,
   debt: null,
+  account: null,
+  paymentMethod: "transfer",
+  paymentCheckout: null,
+  fundingRequest: null,
   route: "",
   cat: "Drinks",
   cart: {},
@@ -178,6 +188,29 @@ async function uploadProductImage(productId, file, refresh = true) {
 async function fetchBootstrap() {
   state.bootstrap = await api("/public/bootstrap");
 }
+async function restoreBuyerSession() {
+  // The secure cookie survives a page reload, but this per-browser-session
+  // marker prevents a stale cookie from silently restoring a new session.
+  if (!hasSessionMarker(BUYER_SESSION_MARKER)) return false;
+  try {
+    const session = await api("/public/me");
+    const staffId = Number(session.staff_id ?? session.id);
+    if (!staffId) throw Error("Your buyer session could not be restored.");
+    state.buyer = {
+      staff_id: staffId,
+      staff_name: session.staff_name ?? session.full_name ?? "Customer",
+    };
+    state.staffId = String(staffId);
+    state.pin = "";
+    state.account = await api("/public/account-summary", {
+      method: "POST",
+      body: { staff_id: staffId },
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
 function navigate(path) {
   if (location.pathname === "/my-orders" && path !== "/my-orders")
     state.myOrders = [];
@@ -185,9 +218,27 @@ function navigate(path) {
   route();
 }
 function topbar() {
-  return `<header class="topbar"><div class="topbar-inner">${brand()}<nav class="navlinks"><a href="/" data-link>Order</a><a href="/my-orders" data-link>My Orders</a>${state.buyer && !location.pathname.startsWith("/admin") ? `<button type="button" data-action="buyer-signout">${icon("logout", 15)} Logout</button>` : ""}</nav></div></header>`;
+  const walletVisible = state.bootstrap?.payment?.features?.wallet_enabled || (state.account?.wallet_balance_kobo || 0) > 0 || (state.account?.outstanding_kobo || 0) > 0 || (state.account?.credit?.debt_kobo || 0) > 0;
+  return `<header class="topbar"><div class="topbar-inner">${brand()}<nav class="navlinks"><a href="/" data-link>Order</a><a href="/my-orders" data-link>My Orders</a>${walletVisible ? '<a href="/wallet" data-link>Wallet</a>' : ""}${state.buyer && !location.pathname.startsWith("/admin") ? `<button type="button" data-action="buyer-signout">${icon("logout", 15)} Logout</button>` : ""}</nav></div></header>`;
+}
+function buyerDebtReminder() {
+  const account = state.account || {};
+  const outstanding = Number(account.outstanding_kobo || 0);
+  if (!state.buyer || outstanding <= 0) return "";
+  const orders = (account.orders || []).filter((order) => Number(order.outstanding_kobo || 0) > 0).length;
+  const payment = state.bootstrap?.payment || {};
+  const transferDetails = payment.bank_name && payment.account_number ? `<div class="debt-reminder-payment"><span class="debt-payment-label">Transfer payment to</span><div class="debt-payment-field"><span>Bank:</span><b>${escapeHTML(payment.bank_name)}</b></div><div class="debt-payment-field"><span>Account name:</span><b>${escapeHTML(payment.account_name || "—")}</b></div><div class="debt-payment-field"><span>Account number:</span><strong>${escapeHTML(payment.account_number)}</strong></div>${payment.payment_instructions ? `<small class="debt-payment-instruction">${escapeHTML(payment.payment_instructions)}</small>` : ""}</div>` : "";
+  return `<section class="debt-reminder" aria-live="polite"><div class="debt-reminder-icon">${icon("clock", 22)}</div><div class="debt-reminder-copy"><span class="eyebrow">Payment reminder</span><h2>Outstanding order balance</h2><p>You have ${money(outstanding)} outstanding across ${orders} order${orders === 1 ? "" : "s"}.</p>${transferDetails}</div><div class="debt-reminder-total"><span>Balance due</span><strong>${money(outstanding)}</strong><a href="/my-orders" data-link>Review my orders</a></div></section>`;
+}
+function customerAnnouncement() {
+  const payment = state.bootstrap?.payment || {};
+  const enabled = ["1", "true", true, "on"].includes(payment.announcement_enabled);
+  const message = String(payment.announcement_text || "").trim();
+  if (!enabled || !message) return "";
+  return `<section class="customer-announcement" role="status" aria-live="polite"><div class="customer-announcement-icon">${icon("bell", 23)}</div><div><span class="eyebrow">Announcement</span><p>${escapeHTML(message)}</p></div></section>`;
 }
 function buyerShell(html) {
+  html = customerAnnouncement() + buyerDebtReminder() + html;
   requestAnimationFrame(() => decorateProductCards());
   app.innerHTML = `${topbar()}<main class="container">${html}</main><footer class="footer">PFG Cravings · An internal office ordering service</footer>`;
 }
@@ -218,7 +269,7 @@ function productOptions() {
 }
 function productImage(p, className = "") {
   const source = p.image_url || PRODUCT_IMAGE_FALLBACK;
-  return `<img class="${className}" src="${escapeHTML(source)}" alt="${escapeHTML(p.name)}" loading="lazy" onerror="this.onerror=null;this.src='${PRODUCT_IMAGE_FALLBACK}'">`;
+  return `<img class="${className}" data-product-image src="${escapeHTML(source)}" alt="${escapeHTML(p.name)}" loading="lazy">`;
 }
 function productCard(p, session) {
   return `<article class="product-card"><div class="product-image-wrap">${productImage(p, "product-image")}</div><div class="product-card-copy"><h3>${escapeHTML(p.name)}</h3><p>${p.price_kobo === null ? "Price pending" : money(p.price_kobo)}</p>${!p.available ? '<span class="tiny danger-text">Unavailable</span>' : ""}</div><div class="qty-controls"><button type="button" data-action="qty" data-id="${p.id}" data-delta="-1" ${!state.cart[p.id] ? "disabled" : ""} aria-label="Remove ${escapeHTML(p.name)}">−</button><strong>${state.cart[p.id] || 0}</strong><button type="button" data-action="qty" data-id="${p.id}" data-delta="1" ${p.price_kobo === null || !p.available || session.status !== "open" ? "disabled" : ""} aria-label="Add ${escapeHTML(p.name)}">+</button></div></article>`;
@@ -253,6 +304,44 @@ function basket() {
   let payment = state.bootstrap.payment;
   return `<section class="surface basket-panel"><div class="section-head"><div><h2>Your basket</h2><p class="sub">${count} item${count === 1 ? "" : "s"} selected</p></div>${icon("bag", 22)}</div>${sel.length ? `<div class="basket-list">${sel.map((p) => `<div class="basket-line"><div><div class="name">${escapeHTML(p.name)} × ${state.cart[p.id]}</div><div class="meta">${money(p.price_kobo)} each</div></div><b>${money(p.price_kobo * state.cart[p.id])}</b></div>`).join("")}</div>` : `<div class="blank"><div class="circle">${icon("basket")}</div>Your basket is empty.<br><span class="tiny">Add refreshments from the catalogue.</span></div>`}<div class="total-box"><span class="strong">Order total</span><strong>${money(sum)}</strong></div>${payment?.bank_name || payment?.account_number ? `<div class="payment-box"><div class="strong">Payment details</div>${payment.bank_name ? `<div>${escapeHTML(payment.bank_name)}</div>` : ""}${payment.account_name ? `<div>${escapeHTML(payment.account_name)}</div>` : ""}${payment.account_number ? `<div class="strong">${escapeHTML(payment.account_number)}</div>` : ""}${payment.payment_instructions ? `<div>${escapeHTML(payment.payment_instructions)}</div>` : ""}</div>` : ""}<label class="check-row"><input id="paid-claim" type="checkbox" ${state.paid ? "checked" : ""}><span><b>I have made payment</b><br><span class="muted small">The seller will confirm receipt separately.</span></span></label><button class="btn wide" data-action="submit-order" ${!ready || state.bootstrap?.session.status !== "open" ? "disabled" : ""}>${state.editing ? "Update My Order" : "Submit Order"} ${icon("arrow", 17)}</button>${state.editing ? `<button class="btn secondary wide" style="margin-top:8px" data-action="cancel-edit">Cancel editing</button>` : ""}<p class="help" style="text-align:center;margin-top:11px">You can order before paying. The seller verifies all payments.</p></section>`;
 }
+function walletBasket() {
+  const sel = cartItems();
+  const sum = sel.reduce((n, p) => n + Number(p.price_kobo || 0) * state.cart[p.id], 0);
+  const count = sel.reduce((n, p) => n + state.cart[p.id], 0);
+  const ready = sel.length && sel.every((x) => x.price_kobo !== null && x.available);
+  const payment = state.bootstrap.payment || {};
+  const features = payment.features || {};
+  const account = state.account || {};
+  const choices = [];
+  const walletBalance = Number(account.wallet_balance_kobo || 0);
+  const creditAvailable = Number(account.credit?.available_kobo || 0);
+  if (features.transfer_checkout_enabled) choices.push(['transfer', 'Bank transfer', 'Transfer to the configured bank account.']);
+  if (features.paystack_checkout_enabled) choices.push(['paystack', 'Paystack Checkout', 'Pay through the methods currently available on Paystack.']);
+  if (features.wallet_checkout_enabled) {
+    const shortfall = Math.max(0, sum - walletBalance);
+    choices.push(['wallet', `Wallet only (${money(walletBalance)} available)`, shortfall ? `Add ${money(shortfall)} to your wallet or choose another payment method.` : 'Pay in full from your wallet.', shortfall > 0]);
+    if (walletBalance > 0 && features.transfer_checkout_enabled) choices.push(['wallet_transfer', 'Wallet + bank transfer', 'Your wallet is applied first; transfer the balance.']);
+  }
+  if (features.credit_checkout_enabled && account.credit?.active) {
+    const creditShortfall = Math.max(0, sum - creditAvailable);
+    choices.push(['credit', `Buy now, pay later (${money(creditAvailable)} available)`, creditShortfall ? `Your approved credit is short by ${money(creditShortfall)}.` : 'Uses your approved credit balance.', creditShortfall > 0]);
+    if (walletBalance > 0) {
+      const combinedShortfall = Math.max(0, sum - walletBalance - creditAvailable);
+      choices.push(['wallet_credit', 'Wallet + credit', combinedShortfall ? `Your combined wallet and credit are short by ${money(combinedShortfall)}.` : 'Your wallet is applied first, then approved credit.', combinedShortfall > 0]);
+    }
+  }
+  if (features.wallet_checkout_enabled && features.transfer_checkout_enabled && walletBalance > 0 && state.paymentMethod === 'transfer') state.paymentMethod = 'wallet_transfer';
+  if (!choices.some(([value,,, disabled]) => value === state.paymentMethod && !disabled)) state.paymentMethod = choices.find((choice) => !choice[3])?.[0] || 'transfer';
+  const selectableChoices = choices.filter((choice) => !choice[3]);
+  const detail = payment.bank_name || payment.account_number ? `<div class="payment-box"><div class="strong">Transfer details</div>${payment.bank_name ? `<div>${escapeHTML(payment.bank_name)}</div>` : ''}${payment.account_name ? `<div>${escapeHTML(payment.account_name)}</div>` : ''}${payment.account_number ? `<div class="strong">${escapeHTML(payment.account_number)}</div>` : ''}${payment.payment_instructions ? `<div>${escapeHTML(payment.payment_instructions)}</div>` : ''}</div>` : '';
+  const selected = choices.find(([value]) => value === state.paymentMethod);
+  const transferSelected = ['transfer', 'wallet_transfer'].includes(state.paymentMethod);
+  const walletApplied = ['wallet', 'wallet_transfer', 'wallet_credit'].includes(state.paymentMethod) ? Math.min(Number(account.wallet_balance_kobo || 0), sum) : 0;
+  const transferDue = state.paymentMethod === 'wallet_transfer' ? sum - walletApplied : 0;
+  const transferLabel = transferDue ? 'You will transfer to the seller' : 'No bank transfer needed';
+  const paymentBreakdown = walletApplied ? `<div class="wallet-payment-breakdown" role="status" aria-live="polite"><div class="basket-line"><span>Order total</span><b>${money(sum)}</b></div><div class="basket-line"><span>Wallet applied first</span><b>−${money(walletApplied)}</b></div><div class="basket-line strong"><span>${transferLabel}</span><b>${money(transferDue)}</b></div></div>` : '';
+  return `<section class="surface basket-panel"><div class="section-head"><div><h2>Your basket</h2><p class="sub">${count} item${count === 1 ? '' : 's'} selected</p></div>${icon('bag', 22)}</div>${sel.length ? `<div class="basket-list">${sel.map((p) => `<div class="basket-line"><div><div class="name">${escapeHTML(p.name)} × ${state.cart[p.id]}</div><div class="meta">${money(p.price_kobo)} each</div></div><b>${money(p.price_kobo * state.cart[p.id])}</b></div>`).join('')}</div>` : `<div class="blank"><div class="circle">${icon('basket')}</div>Your basket is empty.<br><span class="tiny">Add refreshments from the catalogue.</span></div>`}<div class="total-box"><span class="strong">Order total</span><strong>${money(sum)}</strong></div>${paymentBreakdown}${choices.length ? `<div class="field"><label for="payment-method">Pay with</label><select id="payment-method">${choices.map(([value,label,, disabled]) => `<option value="${value}" ${state.paymentMethod === value ? 'selected' : ''} ${disabled ? 'disabled' : ''}>${escapeHTML(label)}</option>`).join('')}</select><div class="help">${escapeHTML(selected?.[2] || '')}</div></div>` : '<div class="notice warn">Payment is not available at the moment.</div>'}${transferSelected ? detail : ''}${transferSelected ? `<label class="check-row"><input id="paid-claim" type="checkbox" ${state.paid ? 'checked' : ''}><span><b>I have made the transfer</b><br><span class="muted small">The seller will confirm receipt separately.</span></span></label>` : ''}<button class="btn wide" data-action="submit-order" ${!ready || !selectableChoices.length || state.bootstrap?.session.status !== 'open' ? 'disabled' : ''}>${state.editing ? 'Update My Order' : 'Submit Order'} ${icon('arrow', 17)}</button>${state.editing ? `<button class="btn secondary wide" style="margin-top:8px" data-action="cancel-edit">Cancel editing</button>` : ''}<p class="help" style="text-align:center;margin-top:11px">Your payment status will appear in My orders.</p></section>`;
+}
 function buyer() {
   if (!state.bootstrap)
     return buyerShell('<div class="loading-screen">Loading menu…</div>');
@@ -279,7 +368,7 @@ function buyer() {
       )
       .join(
         "",
-      )}</div></section><section class="surface"><div class="section-head"><div><h2>3. Additional note</h2><p class="sub">Optional: Special instructions for the seller.</p></div></div><div class="field"><label for="order-notes">Order note</label><textarea id="order-notes" maxlength="400" placeholder="For example: Cold Pepsi, please">${escapeHTML(state.notes)}</textarea></div></section></div><aside>${basket()}</aside></div>`,
+      )}</div></section><section class="surface"><div class="section-head"><div><h2>3. Additional note</h2><p class="sub">Optional: Special instructions for the seller.</p></div></div><div class="field"><label for="order-notes">Order note</label><textarea id="order-notes" maxlength="400" placeholder="For example: Cold Pepsi, please">${escapeHTML(state.notes)}</textarea></div></section></div><aside>${walletBasket()}</aside></div>`,
   );
 }
 function identityForm(formId, buttonText) {
@@ -303,18 +392,38 @@ function orderReceipt() {
   buyerShell(
     `<div class="receipt"><div class="page-head"><div><div class="eyebrow">${isReceipt ? "Payment receipt" : "Order invoice"}</div><h1 class="page-title">${isReceipt ? "Payment received." : "Your order is recorded."}</h1><p class="lead">${isReceipt ? "Your full payment has been confirmed by the seller." : "This is an invoice, not a payment receipt. It becomes a receipt once your full payment is confirmed."}</p></div>${orderBadge(o.fulfilment_status)}</div><div class="surface"><div class="receipt-header"><div><div class="muted tiny">${isReceipt ? "RECEIPT" : "INVOICE"} REFERENCE</div><div class="receipt-ref">${escapeHTML(o.reference)}</div><div class="small muted">${fmtDate(o.created_at)}</div></div><div>${payBadge(o.payment_status)}</div></div><div class="notice ${isReceipt ? "success" : "warn"}">${isReceipt ? "Full payment confirmed — this document is your receipt." : "Payment is still pending or incomplete"}</div><hr class="divider"><div class="basket-line"><b>Staff name</b><span>${escapeHTML(o.staff_name)}</span></div><hr class="divider"><h2 style="font-size:16px;margin-bottom:13px">Order items</h2>${o.items.map((i) => `<div class="basket-line" style="margin-bottom:12px"><div><b>${escapeHTML(i.name_snapshot)}</b><div class="meta">${i.quantity} × ${money(i.unit_kobo)}</div></div><b>${money(i.line_kobo)}</b></div>`).join("")}<div class="total-box"><b>Total amount</b><strong>${money(o.total_kobo)}</strong></div>${o.notes ? `<p class="note-box">${escapeHTML(o.notes)}</p>` : ""}</div><div class="action-row" style="margin-top:20px"><a class="btn" href="/my-orders" data-link>My orders</a><a class="btn secondary" href="/" data-link>Back to catalogue</a></div></div>`,
   );
+  if (Number(o.wallet_paid_kobo || 0) > 0) app.querySelector('.receipt .total-box')?.insertAdjacentHTML('afterend', `<div class="wallet-payment-breakdown"><div class="basket-line"><span>Wallet applied</span><b>−${money(o.wallet_paid_kobo)}</b></div><div class="basket-line strong"><span>${Number(o.transfer_due_kobo || 0) ? 'Amount to transfer to the seller' : 'No bank transfer needed'}</span><b>${money(o.transfer_due_kobo || 0)}</b></div></div>`);
+  const checkout = state.paymentCheckout;
+  if (checkout?.authorization_url && checkout.order_reference === o.reference && o.payment_status !== "verified") {
+    app.querySelector(".receipt")?.insertAdjacentHTML("beforeend", `<section class="surface" style="margin-top:16px"><div class="section-head"><div><h2 style="font-size:17px">Paystack payment</h2><p class="sub">Status: ${escapeHTML(checkout.status || "pending")}</p></div></div><div class="action-row"><a class="btn" href="${escapeHTML(checkout.authorization_url)}" target="_blank" rel="noopener">Open Paystack Checkout</a><button class="btn secondary" data-action="check-paystack" data-reference="${escapeHTML(o.reference)}">Check payment</button></div></section>`);
+  }
 }
-const NAV = [
+function legacyWalletView() {
+  const a = state.account || {};
+  const f = state.bootstrap?.payment?.features || {};
+  buyerShell(`${titleHead('Payment balance', 'My wallet', 'Keep prepaid funds and refunds ready for a later order.')}<div class="split"><section class="surface"><div class="section-head"><div><h2>Available wallet balance</h2><p class="sub">Funds can be used for orders in this app.</p></div>${icon('credit', 24)}</div><div class="total-box"><span class="strong">Wallet</span><strong>${money(a.wallet_balance_kobo || 0)}</strong></div>${a.credit?.active ? `<hr class="divider"><div class="basket-line"><span>Credit debt</span><b>${money(a.credit.debt_kobo || 0)}</b></div><div class="basket-line" style="margin-top:8px"><span>Available credit</span><b>${money(a.credit.available_kobo || 0)}</b></div>` : ''}</section>${f.wallet_funding_enabled ? `<section class="surface"><div class="section-head"><div><h2>Fund wallet by transfer</h2><p class="sub">Create a request, then transfer the exact amount within ${f.payment_window_minutes} minutes.</p></div>${icon('plus')}</div><form data-form="wallet-funding" class="form-stack"><div class="field"><label>Amount (₦)</label><input name="amount_naira" type="number" min="1" step="0.01" required placeholder="For example: 5000"></div><button class="btn" type="submit">Create transfer request</button></form>${state.fundingRequest ? `<div class="notice" style="margin-top:16px"><b>Transfer ${money(state.fundingRequest.amount_kobo)}</b><br>${escapeHTML(state.fundingRequest.bank_name)} · ${escapeHTML(state.fundingRequest.account_name)}<br><b>${escapeHTML(state.fundingRequest.account_number)}</b><br>Reference: <b>${escapeHTML(state.fundingRequest.reference)}</b><br>Expires ${fmtDate(state.fundingRequest.expires_at)}<br><span class="small muted">Use the reference in your transfer narration. Confirmation is currently reviewed by the administrator.</span></div>` : ''}</section>` : '<section class="surface"><h2 style="font-size:17px">Wallet funding is off</h2><p class="small muted">The administrator has temporarily returned checkout to the standard payment method. Your existing wallet balance remains protected.</p></section>'}</div>`);
+}
+function walletView() {
+  const account = state.account || {};
+  const features = state.bootstrap?.payment?.features || {};
+  const request = state.fundingRequest;
+  const details = request ? `<div class="notice" style="margin-top:16px"><div class="basket-line"><span>Wallet credit</span><b>${money(request.wallet_credit_kobo ?? request.amount_kobo)}</b></div>${request.fee_kobo ? `<div class="basket-line" style="margin-top:8px"><span>Paystack charge</span><b>${money(request.fee_kobo)}</b></div>` : ''}<div class="basket-line" style="margin-top:8px"><span>Transfer amount</span><b>${money(request.amount_kobo)}</b></div><hr class="divider"><b>${escapeHTML(request.bank_name)}</b><br>${escapeHTML(request.account_name)}<br><b>${escapeHTML(request.account_number)}</b><br>Reference: <b>${escapeHTML(request.reference)}</b><br>Expires ${fmtDate(request.expires_at)}</div>` : '';
+  const fund = features.wallet_funding_enabled ? `<section class="surface"><div class="section-head"><div><h2>Fund wallet</h2></div>${icon('plus')}</div><form data-form="wallet-funding" class="form-stack"><div class="field"><label>Wallet credit amount (₦)</label><input name="amount_naira" type="number" min="1" step="0.01" required placeholder="For example: 5000"></div><button class="btn" type="submit">Create transfer request</button></form>${details}</section>` : '';
+  buyerShell(`${titleHead('Payment balance', 'My wallet', '')}<div class="split"><section class="surface"><div class="section-head"><div><h2>Available wallet balance</h2></div>${icon('credit', 24)}</div><div class="total-box"><span class="strong">Wallet</span><strong>${money(account.wallet_balance_kobo || 0)}</strong></div>${account.credit?.active ? `<hr class="divider"><div class="basket-line"><span>Credit debt</span><b>${money(account.credit.debt_kobo || 0)}</b></div><div class="basket-line" style="margin-top:8px"><span>Available credit</span><b>${money(account.credit.available_kobo || 0)}</b></div>` : ''}</section>${fund}</div>`);
+}
+const BASE_NAV = [
   ["/admin", "grid", "Dashboard"],
   ["/admin/orders", "bag", "Orders"],
   ["/admin/products", "box", "Products & prices"],
   ["/admin/staff", "users", "Staff & PINs"],
   ["/admin/payments", "credit", "Payments"],
   ["/admin/debts", "credit", "Staff Debts"],
+  ["/admin/wallets", "credit", "Wallet & credit"],
   ["/admin/reports", "file", "Reports"],
   ["/admin/history", "history", "History"],
   ["/admin/settings", "settings", "Settings"],
 ];
+let NAV = BASE_NAV;
 function adminShell(
   body,
   title = "Dashboard",
@@ -322,6 +431,8 @@ function adminShell(
 ) {
   requestAnimationFrame(() => decorateAdminProductImages());
   let route = location.pathname;
+  const advanced = ['1', 'true', true, 'on'].includes(state.adminSettings?.advanced_payments_enabled);
+  NAV = BASE_NAV.filter(([href]) => href !== '/admin/wallets' || advanced);
   app.innerHTML = `<div class="admin-app ${state.menuOpen ? "menu-open" : ""}"><aside class="sidebar"><div class="brand">${brand()}</div><nav class="sidebar-nav">${NAV.map(([href, ico, text]) => `<a href="${href}" data-link class="${href === route ? "active" : ""}">${icon(ico, 18)}<span>${text}</span></a>`).join("")}</nav><div class="sidebar-bottom"><div class="small muted label">Signed in as <b>${escapeHTML(state.admin?.username || "Admin")}</b></div><button data-action="logout" class="btn secondary sm wide" style="margin-top:12px">${icon("logout", 16)} <span class="label">Sign out</span></button></div></aside><div class="admin-main"><header class="admin-head"><div class="action-row"><button data-action="toggle-menu" class="btn secondary icon-btn mobile-menu" aria-label="Toggle navigation">${icon("menu", 18)}</button><strong style="color:var(--navy);font-size:13px">PFG Cravings <span class="muted">/ Seller</span></strong></div><div class="action-row"><a href="/" data-link class="admin-top-link">Buyer portal ↗</a>${badge("Admin", "navy")}</div></header><main class="admin-content">${titleHead("Seller workspace", escapeHTML(title), escapeHTML(desc))}${body}</main></div></div>`;
 }
 function decorateAdminProductImages(root = app) {
@@ -404,8 +515,15 @@ function filtering() {
   let f = state.filters;
   return `<form class="filterbar" data-form="filter-orders"><div class="field grow"><label>Search</label><input name="q" placeholder="Name or reference" value="${escapeHTML(f.q)}"></div><div class="field"><label>From</label><input type="date" name="start" value="${escapeHTML(f.start)}"></div><div class="field"><label>To</label><input type="date" name="end" value="${escapeHTML(f.end)}"></div><div class="field"><label>Status</label><select name="status"><option value="">All statuses</option>${["unpaid", "claimed", "verified", "submitted", "preparing", "ready", "collected", "cancelled"].map((v) => `<option value="${v}" ${f.status === v ? "selected" : ""}>${v}</option>`).join("")}</select></div><button class="btn" type="submit">${icon("search", 15)} Filter</button></form>`;
 }
+function legacyOrderActions(o) {
+  const canRefund = o.payment_status === 'verified' && o.payment_method && o.payment_method !== 'transfer' && !['cancelled', 'collected'].includes(o.fulfilment_status);
+  return `<div class="action-row"><button class="btn secondary sm" data-action="edit-admin-order" data-id="${o.id}" ${["cancelled", "collected"].includes(o.fulfilment_status) ? "disabled" : ""}>Edit</button>${canRefund ? `<button class="btn danger sm" data-action="refund-wallet-order" data-id="${o.id}">Refund to wallet</button>` : ''}<select class="select-sm" aria-label="Payment for ${escapeHTML(o.staff_name)}" data-payment="${o.id}">${["unpaid", "claimed", "verified"].map((s) => `<option ${o.payment_status === s ? "selected" : ""} value="${s}">${s === "claimed" ? "Claimed" : s === "verified" ? "Verified" : "Unpaid"}</option>`).join("")}</select><select class="select-sm" aria-label="Order status for ${escapeHTML(o.staff_name)}" data-fulfilment="${o.id}">${["submitted", "preparing", "ready", "collected", "cancelled"].map((s) => `<option ${o.fulfilment_status === s ? "selected" : ""} value="${s}">${s}</option>`).join("")}</select></div>`;
+}
 function orderActions(o) {
-  return `<div class="action-row"><button class="btn secondary sm" data-action="edit-admin-order" data-id="${o.id}" ${["cancelled", "collected"].includes(o.fulfilment_status) ? "disabled" : ""}>Edit</button><select class="select-sm" aria-label="Payment for ${escapeHTML(o.staff_name)}" data-payment="${o.id}">${["unpaid", "claimed", "verified"].map((s) => `<option ${o.payment_status === s ? "selected" : ""} value="${s}">${s === "claimed" ? "Claimed" : s === "verified" ? "Verified" : "Unpaid"}</option>`).join("")}</select><select class="select-sm" aria-label="Order status for ${escapeHTML(o.staff_name)}" data-fulfilment="${o.id}">${["submitted", "preparing", "ready", "collected", "cancelled"].map((s) => `<option ${o.fulfilment_status === s ? "selected" : ""} value="${s}">${s}</option>`).join("")}</select></div>`;
+  const canRefund = o.payment_status === 'verified' && o.payment_method && !['transfer', 'paystack'].includes(o.payment_method) && !['cancelled', 'collected'].includes(o.fulfilment_status);
+  const canCreditUnavailable = !['cancelled', 'collected'].includes(o.fulfilment_status) && Number(o.wallet_refundable_kobo || 0) > 0;
+  const recheck = o.payment_attempt ? `<span class="tiny muted">${escapeHTML(o.payment_attempt.reference)}</span><button class="btn secondary sm" data-action="recheck-paystack" data-reference="${escapeHTML(o.payment_attempt.reference)}" ${o.payment_attempt.status === 'paid' ? 'disabled' : ''}>Paystack: ${escapeHTML(o.payment_attempt.status)}</button>` : '';
+  return `<div class="action-row">${recheck}<button class="btn secondary sm" data-action="edit-admin-order" data-id="${o.id}" ${["cancelled", "collected"].includes(o.fulfilment_status) ? "disabled" : ""}>Edit</button>${canCreditUnavailable ? `<button class="btn secondary sm" data-action="unavailable-item-refund" data-id="${o.id}">Unavailable item refund</button>` : ''}${canRefund ? `<button class="btn danger sm" data-action="refund-wallet-order" data-id="${o.id}">Refund to wallet</button>` : ''}<select class="select-sm" aria-label="Payment for ${escapeHTML(o.staff_name)}" data-payment="${o.id}">${["unpaid", "claimed", "verified"].map((s) => `<option ${o.payment_status === s ? "selected" : ""} value="${s}">${s === "claimed" ? "Claimed" : s === "verified" ? "Verified" : "Unpaid"}</option>`).join("")}</select><select class="select-sm" aria-label="Order status for ${escapeHTML(o.staff_name)}" data-fulfilment="${o.id}">${["submitted", "preparing", "ready", "collected", "cancelled"].map((s) => `<option ${o.fulfilment_status === s ? "selected" : ""} value="${s}">${s}</option>`).join("")}</select></div>`;
 }
 async function openAdminEditor(order) {
   state.adminEdit = order;
@@ -420,6 +538,13 @@ async function openAdminEditor(order) {
   app.insertAdjacentHTML(
     "beforeend",
     `<div class="modal-backdrop" data-admin-editor role="presentation"><section class="modal surface" role="dialog" aria-modal="true" aria-labelledby="edit-order-title"><div class="section-head"><div><h2 id="edit-order-title">Amend order</h2><p class="sub">${escapeHTML(order.staff_name)} · ${escapeHTML(order.reference)}</p></div><button class="btn ghost icon-btn" data-action="close-admin-edit" aria-label="Close">${icon("close")}</button></div><form data-form="admin-order-edit" data-id="${order.id}" class="form-stack"><div class="notice">Prices are recalculated from the current catalogue. If a verified payment total changes, return it to payment claims for re-verification. The former item and price snapshot is retained.</div><div class="editor-products">${choices.map((p) => `<label class="editor-product"><span><b>${escapeHTML(p.name)}</b><small>${escapeHTML(p.category)} · ${money(p.price_kobo)}</small></span><input name="item_${p.id}" type="number" inputmode="numeric" min="0" max="99" value="${quantities[p.id] || 0}" aria-label="Quantity for ${escapeHTML(p.name)}"></label>`).join("")}</div><div class="field"><label>Order notes</label><textarea name="notes">${escapeHTML(order.notes || "")}</textarea></div><div class="field"><label>Reason for amendment (optional)</label><input name="reason" maxlength="300" placeholder="For example: corrected after staff request"></div>${order.payment_status === "verified" ? `<label class="check-row"><input name="reverify_payment" type="checkbox"><span><b>Return payment to “claimed” if the total changes</b><br><span class="muted small">The seller must verify the amended amount again.</span></span></label>` : ""}<div class="action-row"><button type="submit" class="btn">Save amendment</button><button type="button" data-action="close-admin-edit" class="btn secondary">Cancel</button></div></form></section></div>`,
+  );
+}
+function openUnavailableItemRefund(order) {
+  const available = Number(order.wallet_refundable_kobo || 0);
+  app.insertAdjacentHTML(
+    "beforeend",
+    `<div class="modal-backdrop" data-unavailable-refund-modal role="presentation"><section class="modal surface" role="dialog" aria-modal="true" aria-labelledby="unavailable-refund-title"><div class="section-head"><div><h2 id="unavailable-refund-title">Unavailable item refund</h2><p class="sub">${escapeHTML(order.staff_name)} · ${escapeHTML(order.reference)}</p></div><button class="btn ghost icon-btn" data-action="close-unavailable-refund" aria-label="Close">${icon("close")}</button></div><div class="refund-summary"><div><span>Maximum available to credit</span><strong>${money(available)}</strong></div><div><span>Destination</span><b>Customer wallet</b></div></div><form data-form="unavailable-item-refund" data-id="${order.id}" class="form-stack"><div class="notice warn">Use this when an item cannot be supplied. It credits the customer wallet without cancelling the order; amend the order separately if needed.</div><div class="field"><label>Refund amount (₦)</label><input name="amount_naira" type="number" min="0.01" max="${(available / 100).toFixed(2)}" step="0.01" required placeholder="For example: 500"><div class="action-row"><button class="btn secondary sm" type="button" data-action="use-full-unavailable-refund" data-amount="${(available / 100).toFixed(2)}">Use full refund: ${money(available)}</button><span class="help">Or enter a smaller amount for a partial refund.</span></div></div><div class="field"><label>Reason</label><textarea name="reason" maxlength="400" required placeholder="For example: Chicken pie was unavailable">Unavailable item refund</textarea></div><div class="action-row"><button class="btn" type="submit">Credit customer wallet</button><button class="btn secondary" type="button" data-action="close-unavailable-refund">Cancel</button></div></form></section></div>`,
   );
 }
 function ordersView(
@@ -495,6 +620,31 @@ async function openDebtDetail(id) {
       )}</select></div><div class="field"><label>Payment note</label><input name="notes" maxlength="400" placeholder="Optional receipt or transfer note"></div><label class="check-row"><input name="settle_all" type="checkbox"><span><b>Settle entire outstanding balance</b><br><span class="muted small">Ignores the amount field and allocates oldest orders first.</span></span></label><div class="action-row"><button class="btn" type="submit">Confirm payment</button><button class="btn secondary" type="button" data-action="close-debt">Cancel</button></div></form><hr class="divider"><h3 style="font-size:14px">Payment history</h3>${d.payments.length ? d.payments.map((p) => `<div class="small" style="margin-top:8px"><b>${money(p.amount_kobo)}</b> · ${fmtDate(p.verified_at)}${p.notes ? " · " + escapeHTML(p.notes) : ""}</div>`).join("") : '<p class="small muted">No confirmed payments recorded.</p>'}</section></div>`,
   );
 }
+function paystackProfileSection(rows) {
+  return '';
+  return `<section class="surface flat section-gap"><div style="padding:18px"><h2>Paystack customer profiles</h2><p class="sub">Record consent before assigning a dedicated virtual account. Save the profile first, then request the account.</p></div>${rows.map((row) => { const account = row.paystack_account; return `<div class="staff-row"><div><b>${escapeHTML(row.staff_name)}</b><div class="staff-meta">${account?.status === 'active' ? `${escapeHTML(account.bank_name)} · ${escapeHTML(account.account_number)} · Active` : account?.status === 'pending' ? 'Dedicated account request pending Paystack confirmation' : account?.status === 'failed' ? `Paystack account failed: ${escapeHTML(account.error_message || 'Check the profile and try again.')}` : 'No Paystack dedicated account yet'}</div></div><form data-form="paystack-profile" data-id="${row.staff_id}" class="action-row"><input name="email" type="email" required placeholder="Staff email" value="${escapeHTML(row.payment_email || '')}"><input name="phone" required placeholder="Phone e.g. +234..." value="${escapeHTML(row.payment_phone || '')}"><label class="checkbox-inline"><input name="consent" type="checkbox" ${row.payment_consent_at ? 'checked' : ''}> Consent recorded</label><button class="btn secondary sm" type="submit">Save profile</button>${account?.status === 'active' ? '' : `<button class="btn sm" type="button" data-action="create-paystack-account" data-id="${row.staff_id}">Create account</button>`}</form></div>`; }).join('') || '<div class="blank">No staff accounts yet.</div>'}</section>`;
+}
+function adminWalletCreditSection(rows) {
+  const customers = (rows || []).filter((row) => row.active);
+  if (!customers.length) return '<section class="surface section-gap"><h2>Credit customer wallet</h2><p class="small muted">No active customers are available to credit.</p></section>';
+  return `<section class="surface section-gap"><div class="section-head"><div><h2>Credit customer wallet</h2><p class="sub">Add a promotion, goodwill, or staff-benefit balance directly to a customer wallet.</p></div>${icon('credit', 23)}</div><form class="form-stack" data-form="admin-wallet-credit"><div class="field"><label>Customer</label><select name="staff_id" required><option value="">Choose a customer</option>${customers.map((row) => `<option value="${row.staff_id}">${escapeHTML(row.staff_name)} — current wallet ${money(row.wallet_balance_kobo)}</option>`).join('')}</select></div><div class="grid-2"><div class="field"><label>Credit amount (₦)</label><input name="amount_naira" type="number" min="1" step="0.01" required placeholder="For example: 700"></div><div class="field"><label>Reason / note</label><input name="note" maxlength="400" placeholder="For example: Courtesy of Mr Raymond"></div></div><div class="notice">This adds money to the customer wallet only. It does not reduce any outstanding order debt.</div><button class="btn" type="submit">${icon('plus', 16)} Credit wallet</button></form></section>`;
+}
+function walletFundingPanel(data) {
+  const pending = data.pending_funding || [];
+  const declined = data.declined_funding || [];
+  const pendingRows = pending.map((x) => `<div class="staff-row"><div><b>${escapeHTML(x.staff_name)}</b><div class="staff-meta">${escapeHTML(x.reference)} · ${money(x.amount_kobo)} · Expires ${fmtDate(x.expires_at)}</div></div><button class="btn sm" data-action="confirm-wallet-funding" data-reference="${escapeHTML(x.reference)}">Confirm transfer</button></div>`).join('');
+  const declinedRows = declined.map((x) => `<div class="staff-row"><div><b>${escapeHTML(x.staff_name)}</b><div class="staff-meta">${escapeHTML(x.reference)} · ${money(x.amount_kobo)} · Expired ${fmtDate(x.expires_at)}<br>Transfer was not confirmed before the deadline.</div></div>${badge('Declined', 'danger')}</div>`).join('');
+  return `<section class="surface"><div class="section-head"><div><h2>Wallet funding requests</h2><p class="sub">Confirm only after checking the bank transfer and reference.</p></div>${icon('clock')}</div>${pendingRows || '<div class="blank">No wallet transfers awaiting confirmation.</div>'}${declinedRows ? `<hr class="divider"><div class="section-head"><div><h3 style="font-size:16px">Declined funding requests</h3><p class="sub">These transfer windows expired without confirmation. They remain here for five hours.</p></div></div>${declinedRows}` : ''}</section>`;
+}
+function walletsView() {
+  const d = state.adminData || { rows: [], pending_funding: [], declined_funding: [], features: {} };
+  const f = d.features || {};
+  if (!f.credit_enabled) {
+    adminShell(`${adminWalletCreditSection(d.rows)}${paystackProfileSection(d.rows)}<div class="notice">Wallet tools are available. Individual credit limits and repayment periods are hidden until you enable <b>Buy Now, Pay Later</b> in Settings.</div>${walletFundingPanel(d)}`, 'Wallet', 'Credit controls are currently disabled.');
+    return;
+  }
+  adminShell(`${adminWalletCreditSection(d.rows)}${paystackProfileSection(d.rows)}<div class="notice ${f.wallet_enabled || f.credit_enabled ? '' : 'warn'}"><b>Feature status:</b> Wallet ${f.wallet_enabled ? 'enabled' : 'off'} · Credit ${f.credit_enabled ? 'enabled' : 'off'}. Turning these off prevents new use but does not remove existing balances, refunds, or repayments.</div><section class="surface flat section-gap"><div style="padding:18px"><h2>Individual credit approval</h2><p class="sub">Only staff marked “Allowed to receive credit” can select Buy Now, Pay Later. Set their limit and repayment period here.</p></div>${d.rows.map((row) => `<div class="staff-row"><div><b>${escapeHTML(row.staff_name)}</b><div class="staff-meta">Wallet: ${money(row.wallet_balance_kobo)} · Credit debt: ${money(row.credit?.debt_kobo || 0)} · Available credit: ${money(row.credit?.available_kobo || 0)}</div></div><form data-form="credit-facility" data-id="${row.staff_id}" class="action-row"><label class="small">Limit ₦ <input name="limit_naira" style="width:100px" type="number" min="0" step="0.01" value="${((row.credit?.limit_kobo || 0) / 100).toFixed(2)}"></label><label class="checkbox-inline"><input name="active" type="checkbox" ${row.credit?.active ? 'checked' : ''}> Allowed to receive credit</label><label class="small">Repay in <input name="repayment_days" type="number" min="1" max="365" style="width:65px" value="${row.credit?.repayment_days || 7}"> days</label><button class="btn secondary sm" type="submit">Save approval</button></form></div>`).join('') || '<div class="blank">No staff accounts yet.</div>'}</section>${walletFundingPanel(d)}`, 'Wallet & credit', 'Manage optional customer wallet balances and individual credit approval.');
+}
 function reportsView() {
   let sess = state.adminData || [];
   adminShell(
@@ -503,16 +653,47 @@ function reportsView() {
     "Download staff order records, a consolidated purchasing list, or debt balances.",
   );
 }
+function paymentModuleControls(s) {
+  const on = (key, fallback = false) => ['1', 'true', true, 'on'].includes(s[key] ?? fallback);
+  return `<hr class="divider"><h2 style="font-size:17px">Optional payment modules</h2><p class="small muted">Switching these off immediately restores the original transfer-only checkout. Existing wallet balances, refunds, and credit repayments stay protected.</p><label class="check-row"><input name="transfer_checkout_enabled" type="checkbox" ${on('transfer_checkout_enabled', true) ? 'checked' : ''}><span><b>Bank-transfer checkout</b><br><span class="muted small">Keep this on for the current payment flow.</span></span></label><label class="check-row"><input name="advanced_payments_enabled" type="checkbox" ${on('advanced_payments_enabled') ? 'checked' : ''}><span><b>Enable wallet & credit payments</b><br><span class="muted small">Emergency fallback: turn this one switch off to return all new orders to bank transfer only.</span></span></label><label class="check-row"><input name="wallet_enabled" type="checkbox" ${on('wallet_enabled') ? 'checked' : ''}><span><b>Enable customer wallet module</b><br><span class="muted small">Master switch for new wallet activity.</span></span></label><label class="check-row"><input name="wallet_funding_enabled" type="checkbox" ${on('wallet_funding_enabled') ? 'checked' : ''}><span><b>Allow wallet funding requests</b></span></label><label class="check-row"><input name="wallet_checkout_enabled" type="checkbox" ${on('wallet_checkout_enabled') ? 'checked' : ''}><span><b>Allow wallet at checkout</b></span></label><label class="check-row"><input name="credit_enabled" type="checkbox" ${on('credit_enabled') ? 'checked' : ''}><span><b>Enable Buy Now, Pay Later module</b><br><span class="muted small">Credit still requires an individual approved limit.</span></span></label><label class="check-row"><input name="credit_checkout_enabled" type="checkbox" ${on('credit_checkout_enabled') ? 'checked' : ''}><span><b>Allow credit at checkout</b></span></label><div class="field"><label>Transfer confirmation window (minutes)</label><input name="payment_window_minutes" type="number" min="1" max="120" value="${escapeHTML(s.payment_window_minutes || '30')}"></div>`;
+}
+function providerControls(s) {
+  var configured = s.paystack_secret_configured;
+  return `<hr class="divider"><h2 style="font-size:17px">Paystack Checkout</h2><p class="small muted">Enter the secret key from your Paystack dashboard here. It is encrypted on this server and is never returned to the browser after saving.</p><div class="field"><label>Environment</label><select name="paystack_mode"><option value="test" ${s.paystack_mode === 'test' ? 'selected' : ''}>Test</option><option value="live" ${s.paystack_mode === 'live' ? 'selected' : ''}>Live</option></select></div><div class="field"><label>Paystack secret key</label><input name="paystack_secret_key" type="password" autocomplete="new-password" placeholder="${configured ? 'Secret key saved — enter a new key only to replace it' : 'sk_test_... or sk_live_...'}"></div>${configured ? '<label class="check-row"><input name="clear_paystack_secret" type="checkbox"><span><b>Remove saved secret key</b><br><span class="muted small">This disables Paystack Checkout until a key is saved again.</span></span></label>' : ''}<label class="check-row"><input name="paystack_checkout_enabled" type="checkbox" ${['1','true',true,'on'].includes(s.paystack_checkout_enabled) ? 'checked' : ''}><span><b>Enable Paystack Checkout</b><br><span class="muted small">Customers are redirected to Paystack to complete payment.</span></span></label><div class="notice ${s.paystack_checkout_configured ? 'success' : 'warn'}">${s.paystack_checkout_configured ? `Paystack is configured for ${escapeHTML(s.paystack_mode || 'test')} mode.` : 'Save a Paystack secret key before enabling Checkout.'}</div>`;
+  configured = s.paystack_secret_configured;
+  return `<hr class="divider"><h2 style="font-size:17px">Automatic bank confirmation</h2><p class="small muted">Paystack is configured here, not in VS Code. Your secret key is encrypted on this server and never displayed after saving.</p><div class="field"><label>Payment provider</label><select name="payment_provider"><option value="manual" ${s.payment_provider === 'manual' ? 'selected' : ''}>Manual confirmation only</option><option value="paystack" ${s.payment_provider === 'paystack' ? 'selected' : ''}>Paystack bank transfer</option></select></div><div class="field"><label>Paystack virtual-account bank</label><input name="paystack_preferred_bank" value="${escapeHTML(s.paystack_preferred_bank || 'wema-bank')}" placeholder="For example: wema-bank"></div><div class="field"><label>Paystack secret key</label><input name="paystack_secret_key" type="password" autocomplete="new-password" placeholder="${configured ? 'A secret key is already saved — enter a new one only to replace it' : 'Enter your Paystack secret key'}"></div>${configured ? '<label class="check-row"><input name="clear_paystack_secret" type="checkbox"><span><b>Remove saved Paystack secret</b><br><span class="muted small">This disables future secure Paystack calls until a new key is saved.</span></span></label>' : ''}<label class="check-row"><input name="automatic_transfer_confirmation_enabled" type="checkbox" ${['1','true',true,'on'].includes(s.automatic_transfer_confirmation_enabled) ? 'checked' : ''}><span><b>Automatically confirm matching Paystack wallet transfers</b><br><span class="muted small">Enable only after saving the secret, creating the virtual accounts, and registering the webhook URL in Paystack.</span></span></label><div class="notice ${configured ? 'success' : 'warn'}">${configured ? 'Paystack secret key is stored securely.' : 'No Paystack secret key has been saved yet.'}${s.paystack_webhook_url ? `<br>Webhook URL: <b>${escapeHTML(s.paystack_webhook_url)}</b>` : '<br>Set the public HTTPS origin before registering a Paystack webhook.'}</div>`;
+}
+function financialApprovalControls(s) {
+  const chosen = (key) => {
+    const value = s[key];
+    if (Array.isArray(value)) return new Set(value.map(Number));
+    try {
+      const parsed = typeof value === "string" ? JSON.parse(value) : [];
+      return new Set(Array.isArray(parsed) ? parsed.map(Number) : []);
+    } catch {
+      return new Set();
+    }
+  };
+  const list = (key, label) => { const selected = chosen(key); return `<div class="field"><label>${label}</label><div class="stack" style="gap:7px">${(s.admin_users || []).map((admin) => `<label class="checkbox-inline"><input data-finance-approval="${key}" type="checkbox" value="${admin.id}" ${selected.has(Number(admin.id)) ? 'checked' : ''}> ${escapeHTML(admin.username)}</label>`).join('') || '<span class="small muted">No administrator accounts found.</span>'}</div><div class="help">Leave all unchecked only if every administrator may approve.</div></div>`; };
+  return `<hr class="divider"><h2 style="font-size:17px">Financial approval permissions</h2><p class="small muted">Choose exactly who may confirm received wallet transfers or approve refunds.</p>${list('wallet_funding_approver_ids','Wallet-funding approvers')}${list('wallet_refund_approver_ids','Wallet-refund approvers')}`;
+}
+function paymentControls(s) {
+  return paymentModuleControls(s) + providerControls(s) + financialApprovalControls(s);
+}
 function settingsView() {
   const s = state.adminData || {};
   adminShell(
-    `<div class="split"><section class="surface"><div class="section-head"><h2>Payment & application details</h2>${icon("settings")}</div><form class="form-stack" data-form="settings"><div class="field"><label>Application subtitle</label><input name="app_subtitle" value="${escapeHTML(s.app_subtitle || "")}"></div><div class="field"><label>Bank name</label><input name="bank_name" value="${escapeHTML(s.bank_name || "")}"></div><div class="field"><label>Account name</label><input name="account_name" value="${escapeHTML(s.account_name || "")}"></div><div class="field"><label>Account number</label><input name="account_number" value="${escapeHTML(s.account_number || "")}"></div><div class="field"><label>Payment instructions</label><textarea name="payment_instructions">${escapeHTML(s.payment_instructions || "")}</textarea></div><button class="btn" type="submit">Save settings</button></form></section><div class="stack"><section class="surface"><h2 style="font-size:17px;margin-bottom:14px">Change admin password</h2><form class="form-stack" data-form="password"><div class="field"><label>Current password</label><input type="password" name="current_password" required></div><div class="field"><label>New password (12+ characters)</label><input type="password" name="new_password" minlength="12" required></div><button class="btn secondary" type="submit">Change password</button></form></section><section class="surface"><h2 style="font-size:17px">Backup & hosting</h2><p class="small muted">Run a safe SQLite backup from the server terminal:</p><div class="note-box"><code>python -m app.manage backup</code></div><p class="small muted">Production hosting is configured through the server environment and its HTTPS reverse proxy. See the deployment guide before changing domain or proxy settings.</p></section></div></div>`,
+    `<div class="split"><section class="surface"><div class="section-head"><h2>Payment & application details</h2>${icon("settings")}</div><form class="form-stack" data-form="settings"><section class="announcement-editor"><div class="section-head"><div><h2>Customer announcement</h2><p class="sub">Display a prominent message across the customer portal for promos, flash sales, or important updates.</p></div>${icon("bell", 21)}</div><div class="field"><label>Announcement message</label><textarea name="announcement_text" maxlength="600" placeholder="Example: Flash sale today — get 15% off all drinks before 2 PM.">${escapeHTML(s.announcement_text || "")}</textarea></div><label class="check-row"><input name="announcement_enabled" type="checkbox" ${["1","true",true,"on"].includes(s.announcement_enabled) ? "checked" : ""}><span><b>Show this announcement to customers</b><br><span class="muted small">Turn this off at any time to hide the message.</span></span></label></section><div class="field"><label>Application subtitle</label><input name="app_subtitle" value="${escapeHTML(s.app_subtitle || "")}"></div><div class="field"><label>Bank name</label><input name="bank_name" value="${escapeHTML(s.bank_name || "")}"></div><div class="field"><label>Account name</label><input name="account_name" value="${escapeHTML(s.account_name || "")}"></div><div class="field"><label>Account number</label><input name="account_number" value="${escapeHTML(s.account_number || "")}"></div><div class="field"><label>Payment instructions</label><textarea name="payment_instructions">${escapeHTML(s.payment_instructions || "")}</textarea></div>${paymentControls(s)}<button class="btn" type="submit">Save settings</button></form></section><div class="stack"><section class="surface"><h2 style="font-size:17px;margin-bottom:14px">Change admin password</h2><form class="form-stack" data-form="password"><div class="field"><label>Current password</label><input type="password" name="current_password" required></div><div class="field"><label>New password (12+ characters)</label><input type="password" name="new_password" minlength="12" required></div><button class="btn secondary" type="submit">Change password</button></form></section><section class="surface"><h2 style="font-size:17px">Backup & hosting</h2><p class="small muted">Run a safe SQLite backup from the server terminal:</p><div class="note-box"><code>python -m app.manage backup</code></div><p class="small muted">Production hosting is configured through the server environment and its HTTPS reverse proxy. See the deployment guide before changing domain or proxy settings.</p></section></div></div>`,
     "Settings",
     "Update payment information and administrator security.",
   );
 }
 async function showAdmin() {
   if (!state.admin) {
+    if (!hasSessionMarker(ADMIN_SESSION_MARKER)) {
+      login();
+      return;
+    }
     try {
       state.admin = await api("/admin/me");
     } catch {
@@ -520,6 +701,7 @@ async function showAdmin() {
       return;
     }
   }
+  state.adminSettings = await api("/admin/settings");
   const path = location.pathname;
   app.innerHTML = '<div class="loading-screen">Loading seller workspace…</div>';
   try {
@@ -568,11 +750,14 @@ async function showAdmin() {
     } else if (path === "/admin/debts") {
       state.adminData = await api("/admin/debts");
       debtsView();
+    } else if (path === "/admin/wallets") {
+      state.adminData = await api("/admin/wallets");
+      walletsView();
     } else if (path === "/admin/reports") {
       state.adminData = await api("/admin/sessions");
       reportsView();
     } else if (path === "/admin/settings") {
-      state.adminData = await api("/admin/settings");
+      state.adminData = state.adminSettings;
       settingsView();
     } else dashboard();
   } catch (e) {
@@ -613,12 +798,29 @@ async function route() {
   }
   try {
     await fetchBootstrap();
+    if (!state.buyer) await restoreBuyerSession();
     if (!state.buyer) {
       buyerAccess();
       return;
     }
-    if (state.route === "/my-orders") historyBuyer();
-    else if (state.route.startsWith("/order/")) orderReceipt();
+    if (state.route === "/my-orders") {
+      state.myOrders = await api("/public/my-orders", {
+        method: "POST",
+        body: { staff_id: Number(state.staffId) },
+      });
+      historyBuyer();
+    }
+    else if (state.route === "/wallet") walletView();
+    else if (state.route.startsWith("/order/")) {
+      state.receipt = await api("/public/receipt", {
+        method: "POST",
+        body: {
+          staff_id: Number(state.staffId),
+          reference: state.route.split("/").pop(),
+        },
+      });
+      orderReceipt();
+    }
     else buyer();
   } catch (e) {
     buyerShell(`<div class="notice warn">${escapeHTML(e.message)}</div>`);
@@ -626,6 +828,12 @@ async function route() {
   }
 }
 window.addEventListener("popstate", route);
+document.addEventListener("error", (event) => {
+  const image = event.target;
+  if (!(image instanceof HTMLImageElement) || !image.matches("img[data-product-image]") || image.dataset.fallbackApplied) return;
+  image.dataset.fallbackApplied = "1";
+  image.src = PRODUCT_IMAGE_FALLBACK;
+}, true);
 document.addEventListener("dragover", (e) => {
   const zone = e.target.closest("[data-image-dropzone]");
   if (!zone) return;
@@ -682,24 +890,31 @@ document.addEventListener("click", async (e) => {
       return;
     }
     if (act === "buyer-signout") {
+      await api("/public/logout", { method: "POST" });
+      clearSessionMarker(BUYER_SESSION_MARKER);
       state.buyer = null;
       state.staffId = "";
       state.pin = "";
       state.cart = {};
       state.notes = "";
       state.debt = null;
+      state.account = null;
+      state.paymentMethod = "transfer";
+      state.fundingRequest = null;
       toast("Logged out.");
       buyerAccess();
       return;
     }
     if (act === "submit-order") {
-      if (!state.staffId || !/^[0-9]{4}$/.test(state.pin))
-        throw Error("Select your name and enter your 4-digit PIN.");
+      if (!state.staffId)
+        throw Error("Please sign in before submitting an order.");
       const items = cartItems().map((p) => ({
         product_id: p.id,
         quantity: state.cart[p.id],
       }));
       if (!items.length) throw Error("Select at least one product.");
+      const paystackEmail = state.paymentMethod === "paystack" ? prompt("Enter the email address to use for Paystack payment:") : "";
+      if (state.paymentMethod === "paystack" && !paystackEmail) throw Error("An email address is required for Paystack Checkout.");
       el.disabled = true;
       el.textContent = "Submitting…";
       const body = {
@@ -708,6 +923,7 @@ document.addEventListener("click", async (e) => {
         items,
         notes: state.notes,
         paid_claimed: state.paid,
+        payment_method: state.paymentMethod,
         request_key:
           "pfg-" + Date.now() + "-" + Math.random().toString(36).slice(2, 12),
       };
@@ -720,10 +936,31 @@ document.addEventListener("click", async (e) => {
           },
         );
         state.receipt = result;
+        if (state.paymentMethod === "paystack") {
+          const email = paystackEmail;
+          const checkout = await api("/public/orders/" + encodeURIComponent(result.reference) + "/paystack/initialize", {
+            method: "POST",
+            body: { staff_id: Number(state.staffId), pin: state.pin, email },
+          });
+          state.paymentCheckout = { ...checkout, order_reference: result.reference };
+          state.receipt.payment_attempt = checkout;
+          const paymentWindow = window.open(checkout.authorization_url, "_blank", "noopener");
+          if (!paymentWindow) toast("Checkout link is ready below. Allow pop-ups or open it from the order page.");
+          window.setTimeout(async () => {
+            try {
+              const checked = await api("/public/orders/" + encodeURIComponent(result.reference) + "/paystack/verify", {
+                method: "POST", body: { staff_id: Number(state.staffId), pin: state.pin },
+              });
+              state.receipt.payment_attempt = checked;
+              if (checked.status === "paid") toast("Paystack payment verified.");
+            } catch (_) {}
+          }, 30000);
+        }
         state.editing = null;
         state.cart = {};
         state.notes = "";
         state.paid = false;
+        state.account = await api("/public/account-summary", { method: "POST", body: { staff_id: Number(state.staffId), pin: state.pin } });
         toast("Order saved successfully.");
         navigate("/order/" + encodeURIComponent(result.reference));
       } catch (err) {
@@ -800,6 +1037,7 @@ document.addEventListener("click", async (e) => {
     }
     if (act === "logout") {
       await api("/admin/logout", { method: "POST" });
+      clearSessionMarker(ADMIN_SESSION_MARKER);
       state.admin = null;
       state.issued = null;
       toast("Signed out.");
@@ -827,6 +1065,51 @@ document.addEventListener("click", async (e) => {
       app.querySelector("[data-admin-editor]")?.remove();
       return;
     }
+    if (act === "unavailable-item-refund") {
+      const order = (state.adminData?.rows || []).find(
+        (x) => String(x.id) === el.dataset.id,
+      );
+      if (!order) throw Error("The order is no longer available.");
+      openUnavailableItemRefund(order);
+      return;
+    }
+    if (act === "close-unavailable-refund") {
+      app.querySelector("[data-unavailable-refund-modal]")?.remove();
+      return;
+    }
+    if (act === "use-full-unavailable-refund") {
+      const input = app.querySelector("[data-unavailable-refund-modal] [name=amount_naira]");
+      if (input) {
+        input.value = el.dataset.amount || "";
+        input.focus();
+      }
+      return;
+    }
+    if (act === "check-paystack") {
+      const checked = await api("/public/orders/" + encodeURIComponent(el.dataset.reference) + "/paystack/verify", {
+        method: "POST", body: { staff_id: Number(state.staffId), pin: state.pin },
+      });
+      state.receipt.payment_attempt = checked;
+      state.paymentCheckout = { ...state.paymentCheckout, ...checked };
+      toast(checked.status === "paid" ? "Paystack payment verified." : "Paystack status: " + checked.status + ".");
+      orderReceipt();
+      return;
+    }
+    if (act === "recheck-paystack") {
+      const checked = await api("/admin/payment-attempts/" + encodeURIComponent(el.dataset.reference) + "/recheck", { method: "POST" });
+      toast(checked.status === "paid" ? "Paystack payment verified." : "Paystack status: " + checked.status + ".");
+      await showAdmin();
+      return;
+    }
+    if (act === "refund-wallet-order") {
+      const reason = prompt("Reason for this wallet refund (optional):");
+      if (reason === null) return;
+      if (!confirm("Refund this order to the customer wallet and cancel the order?")) return;
+      await api("/admin/orders/" + el.dataset.id + "/refund-to-wallet", { method: "POST", body: { reason } });
+      toast("Order refunded to wallet and cancelled.");
+      await showAdmin();
+      return;
+    }
     if (act === "view-debt") {
       await openDebtDetail(el.dataset.id);
       return;
@@ -851,8 +1134,8 @@ document.addEventListener("click", async (e) => {
       return;
     }
     if (act === "check-debt") {
-      if (!state.staffId || !/^[0-9]{4}$/.test(state.pin))
-        throw Error("Select your name and enter your 4-digit PIN first.");
+      if (!state.staffId)
+        throw Error("Please sign in before checking your balance.");
       state.debt = await api("/public/account-summary", {
         method: "POST",
         body: { staff_id: Number(state.staffId), pin: state.pin },
@@ -907,6 +1190,23 @@ document.addEventListener("click", async (e) => {
         body: { active: el.dataset.active !== "1" },
       });
       toast("Staff status updated.");
+      await showAdmin();
+      return;
+    }
+    if (act === "confirm-wallet-funding") {
+      if (!confirm("Confirm this bank transfer? It will pay the customer's oldest outstanding orders first, then credit any remainder to their wallet.")) return;
+      const confirmed = await api("/admin/wallet-funding/" + encodeURIComponent(el.dataset.reference) + "/confirm", { method: "POST", body: {} });
+      const result = [];
+      if (confirmed.debt_applied_kobo) result.push(`${money(confirmed.debt_applied_kobo)} applied to outstanding orders`);
+      if (confirmed.wallet_credited_kobo) result.push(`${money(confirmed.wallet_credited_kobo)} added to wallet`);
+      toast(result.length ? `Wallet funding confirmed: ${result.join("; ")}.` : "Wallet funding confirmed.");
+      await showAdmin();
+      return;
+    }
+    if (act === "create-paystack-account") {
+      if (!confirm("Create a Paystack dedicated account for this staff member? Confirm their email, phone number, and consent are correct.")) return;
+      await api("/admin/wallets/" + el.dataset.id + "/paystack-account", { method: "POST", body: {} });
+      toast("Paystack dedicated-account request submitted.");
       await showAdmin();
       return;
     }
@@ -970,6 +1270,11 @@ document.addEventListener("change", async (e) => {
   const el = e.target;
   if (el.id === "paid-claim") {
     state.paid = el.checked;
+    return;
+  }
+  if (el.id === "payment-method") {
+    state.paymentMethod = el.value;
+    buyer();
     return;
   }
   if (el.matches("[data-product-image-input]")) {
@@ -1043,6 +1348,16 @@ document.addEventListener("submit", async (e) => {
       await showAdmin();
       return;
     }
+    if (id === "unavailable-item-refund") {
+      const result = await api(
+        "/admin/orders/" + form.dataset.id + "/unavailable-item-refund",
+        { method: "POST", body: { amount_naira: f.amount_naira, reason: f.reason || "" } },
+      );
+      app.querySelector("[data-unavailable-refund-modal]")?.remove();
+      toast(`${money(result.refunded_kobo)} credited to the customer wallet.`);
+      await showAdmin();
+      return;
+    }
     if (id === "admin-order-edit") {
       const items = Object.entries(f)
         .filter(
@@ -1082,10 +1397,55 @@ document.addEventListener("submit", async (e) => {
         method: "POST",
         body: { staff_id: staffId, pin },
       });
+      setSessionMarker(BUYER_SESSION_MARKER);
       state.staffId = String(staffId);
       state.pin = pin;
+      state.account = await api("/public/account-summary", { method: "POST", body: { staff_id: staffId, pin } });
+      state.pin = "";
       toast("Identity verified. Welcome, " + state.buyer.staff_name + ".");
       await route();
+      return;
+    }
+    if (id === "wallet-funding") {
+      state.fundingRequest = await api("/public/wallet/funding", {
+        method: "POST",
+        body: { staff_id: Number(state.staffId), pin: state.pin, amount_naira: f.amount_naira, request_key: "wallet-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10) },
+      });
+      toast("Transfer request created. Use its reference when paying.");
+      walletView();
+      return;
+    }
+    if (id === "admin-wallet-credit") {
+      const staffId = Number(f.staff_id);
+      if (!staffId) throw Error("Choose a customer to credit.");
+      const result = await api("/admin/wallets/" + staffId + "/credit-balance", {
+        method: "POST",
+        body: {
+          amount_naira: f.amount_naira,
+          note: f.note || "Administrator wallet credit",
+          request_key: "wallet-credit-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10),
+        },
+      });
+      toast(`${money(result.wallet_balance_kobo)} is now in the customer's wallet.`);
+      await showAdmin();
+      return;
+    }
+    if (id === "credit-facility") {
+      await api("/admin/wallets/" + form.dataset.id + "/credit", {
+        method: "PUT",
+        body: { limit_naira: f.limit_naira || '0', active: form.querySelector('[name=active]').checked, repayment_days: Number(f.repayment_days || 7) },
+      });
+      toast("Credit facility updated.");
+      await showAdmin();
+      return;
+    }
+    if (id === "paystack-profile") {
+      await api("/admin/wallets/" + form.dataset.id + "/paystack-profile", {
+        method: "PUT",
+        body: { email: f.email, phone: f.phone, consent: form.querySelector('[name=consent]').checked },
+      });
+      toast("Paystack customer profile saved.");
+      await showAdmin();
       return;
     }
     if (id === "login") {
@@ -1093,6 +1453,7 @@ document.addEventListener("submit", async (e) => {
         method: "POST",
         body: { username: f.username, password: f.password },
       });
+      setSessionMarker(ADMIN_SESSION_MARKER);
       toast("Signed in.");
       navigate("/admin");
       return;
@@ -1187,6 +1548,9 @@ document.addEventListener("submit", async (e) => {
       return;
     }
     if (id === "settings") {
+      for (const key of ['announcement_enabled','transfer_checkout_enabled','advanced_payments_enabled','wallet_enabled','wallet_funding_enabled','wallet_checkout_enabled','credit_enabled','credit_checkout_enabled','paystack_checkout_enabled']) f[key] = !!form.querySelector(`[name=${key}]`)?.checked;
+      f.wallet_funding_approver_ids = [...form.querySelectorAll('[data-finance-approval=wallet_funding_approver_ids]:checked')].map((input) => Number(input.value));
+      f.wallet_refund_approver_ids = [...form.querySelectorAll('[data-finance-approval=wallet_refund_approver_ids]:checked')].map((input) => Number(input.value));
       await api("/admin/settings", { method: "PUT", body: f });
       toast("Settings saved.");
       await showAdmin();
@@ -1280,17 +1644,14 @@ function lockBuyerDetails() {
   const target = [...app.querySelectorAll(".surface")].find((x) =>
     x.textContent.includes("1. Your details"),
   );
-  if (!target) return;
-  target.querySelector("#staff-select")?.setAttribute("disabled", "");
-  target.querySelector("#staff-pin")?.setAttribute("disabled", "");
-  if (target.querySelector("[data-buyer-verified]")) return;
-  target.insertAdjacentHTML(
-    "beforeend",
-    `<div class="notice success" data-buyer-verified style="margin-top:15px"><b>Signed in as ${escapeHTML(state.buyer.staff_name)}</b><br><span class="small">Your identity has been verified for this browser session.</span><div class="action-row" style="margin-top:10px"><button type="button" class="btn secondary sm" data-action="buyer-signout">Change buyer</button></div></div>`,
-  );
+  target?.remove();
+  app.querySelectorAll(".section-head h2").forEach((heading) => {
+    if (heading.textContent === "2. Choose refreshments") heading.textContent = "1. Choose refreshments";
+    if (heading.textContent === "3. Additional note") heading.textContent = "2. Additional note";
+  });
 }
 function injectDebtCheck() {
-  if (location.pathname !== "/") return;
+  if (location.pathname !== "/" || state.buyer) return;
   const target = [...app.querySelectorAll(".surface")].find((x) =>
     x.textContent.includes("1. Your details"),
   );

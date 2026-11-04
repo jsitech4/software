@@ -1,0 +1,44 @@
+static_resources:
+  listeners:
+  - name: protected_listener
+    address: {socket_address: {address: 0.0.0.0, port_value: 8080}}
+    filter_chains:
+    - filters:
+      - name: envoy.filters.network.http_connection_manager
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+          stat_prefix: protected
+          route_config:
+            name: protected_route
+            virtual_hosts:
+            - name: protected
+              domains: ["*"]
+              routes:
+              - match: {prefix: "/protected/"}
+                route: {cluster: protected_resource}
+          http_filters:
+          - name: envoy.filters.http.ext_authz
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.filters.http.ext_authz.v3.ExtAuthz
+              failure_mode_allow: false
+              http_service:
+                server_uri: {uri: http://authz-adapter:9000, cluster: authz_adapter, timeout: 2s}
+                path_prefix: /check
+                authorization_request:
+                  allowed_headers: {patterns: [{exact: cookie}, {exact: x-envoy-original-path}, {exact: x-envoy-original-method}]}
+          - name: envoy.filters.http.router
+            typed_config: {"@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router}
+  clusters:
+  - name: protected_resource
+    connect_timeout: 1s
+    type: LOGICAL_DNS
+    load_assignment:
+      cluster_name: protected_resource
+      endpoints: [{lb_endpoints: [{endpoint: {address: {socket_address: {address: protected-resource, port_value: 8080}}}}]}]
+  - name: authz_adapter
+    connect_timeout: 1s
+    type: LOGICAL_DNS
+    load_assignment:
+      cluster_name: authz_adapter
+      endpoints: [{lb_endpoints: [{endpoint: {address: {socket_address: {address: authz-adapter, port_value: 9000}}}}]}]
+

@@ -1,0 +1,2 @@
+{"name":"admin-web","private":true,"version":"0.1.0","type":"module","scripts":{"build":"tsc --noEmit && vite build"},"dependencies":{"@vitejs/plugin-react":"latest","vite":"latest","react":"latest","react-dom":"latest"},"devDependencies":{"typescript":"latest","@types/react":"latest","@types/react-dom":"latest"}}
+

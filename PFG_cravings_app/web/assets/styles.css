@@ -153,6 +153,57 @@ svg {
   padding: 34px 24px 80px;
 }
 
+/* Admin-controlled messages sit above every customer view so promotions and
+   urgent service updates cannot be missed. */
+.customer-announcement {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 13px;
+  align-items: start;
+  margin: 0 0 22px;
+  padding: 17px 19px;
+  border: 1px solid #f0b539;
+  border-left: 6px solid #d97706;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #fff8df, #fffdf5);
+  box-shadow: 0 8px 22px #b567071a;
+}
+
+.customer-announcement-icon {
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  border-radius: 50%;
+  color: #7c4300;
+  background: #ffedb2;
+}
+
+.customer-announcement .eyebrow {
+  color: #8a4a00;
+}
+
+.customer-announcement p {
+  margin: 4px 0 0;
+  color: #4c351a;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.announcement-editor {
+  padding: 16px;
+  border: 1px solid #f1c56b;
+  border-radius: 11px;
+  background: #fffaf0;
+}
+
+.announcement-editor .section-head {
+  margin-bottom: 13px;
+}
+
 .eyebrow {
   color: var(--navy);
   font-size: 11px;
@@ -701,6 +752,19 @@ svg {
   font-variant-numeric: tabular-nums;
 }
 
+.wallet-payment-breakdown {
+  margin: 13px 0 4px;
+  padding: 12px;
+  border: 1px solid #b8d9c5;
+  border-radius: 10px;
+  background: #f1fbf5;
+  color: #174d2d;
+}
+
+.wallet-payment-breakdown .basket-line + .basket-line {
+  margin-top: 8px;
+}
+
 .check-row {
   display: flex;
   align-items: flex-start;
@@ -814,6 +878,150 @@ svg {
 .notice.success {
   border-color: #16803d;
   background: #eaf7ee;
+}
+
+.debt-reminder {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  margin: 0 0 24px;
+  padding: 17px 18px;
+  border: 1px solid #edc77e;
+  border-left: 4px solid #a86608;
+  border-radius: 13px;
+  background: #fff8eb;
+}
+
+.debt-reminder-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 11px;
+  color: #8f5709;
+  background: #ffedc9;
+}
+
+.debt-reminder-copy {
+  min-width: 0;
+}
+
+.debt-reminder-copy .eyebrow {
+  color: #8f5709;
+}
+
+.debt-reminder-copy h2 {
+  margin: 3px 0 4px;
+  font-size: 17px;
+  letter-spacing: -0.025em;
+}
+
+.debt-reminder-copy p {
+  margin: 0;
+  color: #6e542d;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.debt-reminder-payment {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid #efd6a0;
+  border-radius: 8px;
+  background: #fffdf8;
+  color: #5b4829;
+  font-size: 12px;
+}
+
+.debt-payment-label,
+.debt-payment-instruction {
+  grid-column: 1 / -1;
+  color: #7a6541;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.debt-payment-field {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.debt-payment-field span {
+  color: #7a6541;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.debt-payment-field b {
+  justify-self: start;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+.debt-payment-field strong {
+  justify-self: start;
+  color: var(--navy);
+  font-size: 16px;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+
+.debt-reminder-total {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  min-width: 142px;
+  font-size: 11px;
+  color: #715831;
+}
+
+.debt-reminder-total strong {
+  color: #7f4c04;
+  font-size: 21px;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+
+.debt-reminder-total a {
+  margin-top: 3px;
+  color: var(--navy);
+  font-weight: 750;
+}
+
+.refund-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 16px;
+}
+
+.refund-summary > div {
+  display: grid;
+  gap: 3px;
+  padding: 12px 13px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #f8f9fc;
+  min-width: 0;
+}
+
+.refund-summary span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.refund-summary strong,
+.refund-summary b {
+  color: var(--navy);
+  font-size: 15px;
+  overflow-wrap: anywhere;
 }
 
 .receipt {
@@ -1704,6 +1912,36 @@ tr:last-child td {
     padding: 17px;
   }
 
+  .debt-reminder {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px;
+    margin-bottom: 18px;
+    padding: 15px;
+  }
+
+  .debt-reminder-total {
+    grid-column: 1 / -1;
+    grid-template-columns: auto 1fr auto;
+    align-items: baseline;
+    justify-items: start;
+    width: 100%;
+    padding-top: 11px;
+    border-top: 1px solid #efd6a0;
+  }
+
+  .debt-reminder-total strong {
+    font-size: 19px;
+  }
+
+  .debt-reminder-total a {
+    margin: 0;
+    justify-self: end;
+  }
+
+  .debt-reminder-payment {
+    gap: 8px;
+  }
+
   /* Mobile admin navigation */
 
   .admin-app {
@@ -1828,6 +2066,10 @@ tr:last-child td {
   .modal {
     max-height: calc(100vh - 18px);
     max-height: calc(100dvh - 18px);
+  }
+
+  .refund-summary {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

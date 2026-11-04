@@ -1,0 +1,112 @@
+name: zero-trust-behavioral-nac
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ztbnac}
+      POSTGRES_USER: ${POSTGRES_USER:-ztbnac}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    networks: [data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    command: [redis-server, --appendonly, "yes"]
+    volumes: [redis-data:/data]
+    networks: [data]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.1
+    command: [start-dev, --import-realm, --http-relative-path=/idp]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_BOOTSTRAP_ADMIN_USERNAME:-local-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD:-change-before-use}
+      KC_HOSTNAME: ${KEYCLOAK_PUBLIC_HOSTNAME:-http://localhost/idp}
+    volumes: [./infra/keycloak/realm.json:/opt/keycloak/data/import/realm.json:ro, keycloak-data:/opt/keycloak/data]
+    networks: [edge, data, control]
+    healthcheck:
+      test: [CMD-SHELL, /opt/keycloak/bin/kc.sh show-config >/dev/null]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+  api:
+    build: ./services/api
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://ztbnac:ztbnac@postgres:5432/ztbnac}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      INTERNAL_AUTHZ_TOKEN: ${INTERNAL_AUTHZ_TOKEN:?set INTERNAL_AUTHZ_TOKEN in .env}
+      SESSION_SIGNING_SECRET: ${SESSION_SIGNING_SECRET:?set SESSION_SIGNING_SECRET in .env}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost}
+      KEYCLOAK_INTERNAL_URL: http://keycloak:8080/idp
+      KEYCLOAK_PUBLIC_URL: ${KEYCLOAK_PUBLIC_URL:-http://localhost/idp}
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM:-zero-trust-nac}
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-participant-bff}
+      LOCAL_DEMO_MODE: ${LOCAL_DEMO_MODE:-true}
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    networks: [data, control]
+    volumes: [model-artifacts:/app/model-artifacts]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health/live')"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+  protected-resource:
+    build: ./apps/protected-resource
+    networks: [protected]
+    read_only: true
+    tmpfs: [/tmp]
+  participant-web:
+    build: ./apps/participant-web
+    networks: [edge]
+    read_only: true
+    tmpfs: [/tmp, /var/cache/nginx, /var/run]
+  admin-web:
+    build: ./apps/admin-web
+    networks: [edge]
+    read_only: true
+    tmpfs: [/tmp, /var/cache/nginx, /var/run]
+  authz-adapter:
+    build: ./services/api
+    command: [uvicorn, app.authz_adapter:app, --host, 0.0.0.0, --port, "9000"]
+    environment:
+      API_BASE_URL: http://api:8000
+      INTERNAL_AUTHZ_TOKEN: ${INTERNAL_AUTHZ_TOKEN:?set INTERNAL_AUTHZ_TOKEN in .env}
+    depends_on:
+      api: {condition: service_healthy}
+    networks: [control]
+    read_only: true
+    tmpfs: [/tmp]
+  envoy:
+    image: envoyproxy/envoy:v1.32-latest
+    volumes: [./infra/envoy/envoy.yaml:/etc/envoy/envoy.yaml:ro]
+    depends_on: [authz-adapter, protected-resource]
+    networks: [edge, control, protected]
+  caddy:
+    image: caddy:2.9-alpine
+    ports: ["80:80"]
+    volumes: [./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro]
+    depends_on: [api, envoy, participant-web, admin-web]
+    networks: [edge, control]
+    read_only: true
+    tmpfs: [/config, /data, /tmp]
+networks:
+  edge: {}
+  data: {internal: true}
+  control: {internal: true}
+  protected: {internal: true}
+volumes:
+  postgres-data: {}
+  redis-data: {}
+  keycloak-data: {}
+  model-artifacts: {}
+

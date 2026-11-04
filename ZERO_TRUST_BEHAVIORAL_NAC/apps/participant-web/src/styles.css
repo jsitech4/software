@@ -1,0 +1,2 @@
+:root{font-family:system-ui;background:#101722;color:#e8eef8}body{margin:auto;max-width:720px;padding:3rem}main{display:grid;gap:1rem}.notice,section{background:#172234;padding:1rem;border-radius:.5rem}input,button,.login{padding:.65rem;margin:.5rem}.login{display:inline-block;background:#6dd3b0;color:#042015;border-radius:.25rem;font-weight:700;text-decoration:none;width:max-content}button{background:#6dd3b0;color:#042015;border:0;border-radius:.25rem;font-weight:700}button:disabled{opacity:.5}
+
