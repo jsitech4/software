@@ -1,0 +1,16 @@
+# Objective II development configuration. Final experimental settings require Objective IV review.
+seed: 20261103
+normal_event_count: 288
+events_per_fault_class: 72
+split: {train: 0.70, validation: 0.15, test: 0.15}
+detector:
+  candidates: [[24], [40, 20]]
+  activation: relu
+  solver: adam
+  alpha_candidates: [0.0001, 0.001]
+  max_iterations: 600
+  early_stopping: true
+classifier:
+  kernel: rbf
+  c_candidates: [1.0, 10.0, 50.0]
+  gamma_candidates: [scale, auto]

@@ -1,0 +1,7 @@
+operation,milliseconds
+NN training,1376.6250000007858
+SVM training,134.22609999906854
+feature extraction,0.046145000002676774
+NN inference,0.9244220000012623
+SVM inference,0.8000063333262611
+sequential hybrid inference,0.9722056666699549

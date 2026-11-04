@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "three-phase-fault-detection"
+version = "1.0.0"
+description = "Three-phase OpenDSS and NN-SVM fault-detection research system"
+requires-python = ">=3.11"
+dependencies = [
+  "dss-python==0.15.7",
+  "joblib==1.6.0",
+  "matplotlib==3.11.2",
+  "numpy==2.5.4",
+  "pandas==3.1.0",
+  "PyYAML==6.0.3",
+  "scikit-learn==1.9.1",
+  "scipy==1.18.1",
+  "streamlit==1.66.1",
+]
+
+[project.scripts]
+three-phase-objective-1 = "three_phase_fault_detection.cli:main"
+three-phase-objective-2 = "three_phase_fault_detection.cli:main_objective_2"
+three-phase-objective-3 = "three_phase_fault_detection.cli:main_objective_3"
+
+[tool.pytest.ini_options]
+addopts = "-ra"
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["three_phase_fault_detection"]

@@ -1,0 +1,14 @@
+event_id,fault_class_ground_truth,fault_phases_ground_truth,fault_bus_ground_truth,fault_resistance_ohm_ground_truth,load_scale,source_pu,phase_load_scales,measurement_noise_percent,seed,simulation_status,nn_detection,hybrid_diagnosis
+batch_normal,NORMAL,NONE,NONE,,1.0,1.0,"(1.0, 1.0, 1.0)",0.0,20261103,SUCCESS,NORMAL,NORMAL
+batch_000_LG_main,LG,1,main,0.01,0.75,1.0,"(1.0, 1.0, 1.0)",0.0,20261103,SUCCESS,FAULT,LLG
+batch_001_LG_process,LG,1,process,0.1,1.0,1.0,"(1.0, 1.0, 1.0)",0.0,20261103,SUCCESS,FAULT,LG
+batch_002_LG_utility,LG,1,utility,1.0,1.25,1.0,"(1.0, 1.0, 1.0)",0.0,20261103,SUCCESS,FAULT,LLG
+batch_003_LL_main,LL,12,main,0.01,0.75,1.0,"(1.0, 1.0, 1.0)",0.0,20261103,SUCCESS,FAULT,LL
+batch_004_LL_process,LL,12,process,0.1,1.0,1.0,"(1.0, 1.0, 1.0)",0.0,20261103,SUCCESS,FAULT,LLL
+batch_005_LL_utility,LL,12,utility,1.0,1.25,1.0,"(1.0, 1.0, 1.0)",0.0,20261103,SUCCESS,FAULT,LLL
+batch_006_LLG_main,LLG,12,main,0.01,0.75,1.0,"(1.0, 1.0, 1.0)",0.0,20261103,SUCCESS,FAULT,LLG
+batch_007_LLG_process,LLG,12,process,0.1,1.0,1.0,"(1.0, 1.0, 1.0)",0.0,20261103,SUCCESS,FAULT,LG
+batch_008_LLG_utility,LLG,12,utility,1.0,1.25,1.0,"(1.0, 1.0, 1.0)",0.0,20261103,SUCCESS,FAULT,LLG
+batch_009_LLL_main,LLL,123,main,0.01,0.75,1.0,"(1.0, 1.0, 1.0)",0.0,20261103,SUCCESS,FAULT,LLL
+batch_010_LLL_process,LLL,123,process,0.1,1.0,1.0,"(1.0, 1.0, 1.0)",0.0,20261103,SUCCESS,FAULT,LLL
+batch_011_LLL_utility,LLL,123,utility,1.0,1.25,1.0,"(1.0, 1.0, 1.0)",0.0,20261103,SUCCESS,FAULT,LLL

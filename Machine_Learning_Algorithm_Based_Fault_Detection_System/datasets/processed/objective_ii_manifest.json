@@ -1,0 +1,50 @@
+{
+  "seed": 20261103,
+  "requested_events": 576,
+  "successful_events": 576,
+  "failed_events": 0,
+  "feature_names": [
+    "v_main_a_v",
+    "v_main_b_v",
+    "v_main_c_v",
+    "v_main_imbalance_pct",
+    "v_main_zero_seq_v",
+    "v_main_negative_seq_v",
+    "v_process_a_v",
+    "v_process_b_v",
+    "v_process_c_v",
+    "v_process_imbalance_pct",
+    "v_process_zero_seq_v",
+    "v_process_negative_seq_v",
+    "v_utility_a_v",
+    "v_utility_b_v",
+    "v_utility_c_v",
+    "v_utility_imbalance_pct",
+    "v_utility_zero_seq_v",
+    "v_utility_negative_seq_v",
+    "i_source_main_a_a",
+    "i_source_main_b_a",
+    "i_source_main_c_a",
+    "i_main_process_a_a",
+    "i_main_process_b_a",
+    "i_main_process_c_a",
+    "i_main_utility_a_a",
+    "i_main_utility_b_a",
+    "i_main_utility_c_a",
+    "network_loss_kw",
+    "network_loss_kvar"
+  ],
+  "class_distribution": {
+    "NORMAL": 288,
+    "LG": 72,
+    "LL": 72,
+    "LLG": 72,
+    "LLL": 72
+  },
+  "split_counts": {
+    "train": 403,
+    "test": 87,
+    "validation": 86
+  },
+  "failures": []
+}

@@ -1,0 +1,50 @@
+# ASSUMED REPRESENTATIVE PARAMETERS - NOT FIELD MEASUREMENTS.
+# All impedances are phase-domain primitive matrices in ohms. Phase order is A, B, C.
+base:
+  nominal_line_voltage_v: 400.0
+  frequency_hz: 50.0
+  phase_order: ABC
+  grounding: "Solidly grounded wye source and loads; phase-to-neutral voltages use earth as reference."
+  load_model: constant_power
+  voltage_floor_v: 1.0
+  tolerance_v: 1.0e-8
+  max_iterations: 200
+source:
+  bus: source
+  angle_deg: 0.0
+buses:
+  - name: source
+  - name: main
+  - name: process
+  - name: utility
+branches:
+  - name: source_main
+    from_bus: source
+    to_bus: main
+    description: "Equivalent source/service impedance"
+    r_ohm: [[0.0040, 0.0004, 0.0004], [0.0004, 0.0040, 0.0004], [0.0004, 0.0004, 0.0040]]
+    x_ohm: [[0.0030, 0.0003, 0.0003], [0.0003, 0.0030, 0.0003], [0.0003, 0.0003, 0.0030]]
+  - name: main_process
+    from_bus: main
+    to_bus: process
+    description: "Process feeder, representative 0.18 km underground cable equivalent"
+    r_ohm: [[0.0520, 0.0060, 0.0060], [0.0060, 0.0520, 0.0060], [0.0060, 0.0060, 0.0520]]
+    x_ohm: [[0.0310, 0.0040, 0.0040], [0.0040, 0.0310, 0.0040], [0.0040, 0.0040, 0.0310]]
+  - name: main_utility
+    from_bus: main
+    to_bus: utility
+    description: "Utility feeder, representative 0.12 km cable equivalent"
+    r_ohm: [[0.0430, 0.0050, 0.0050], [0.0050, 0.0430, 0.0050], [0.0050, 0.0050, 0.0430]]
+    x_ohm: [[0.0260, 0.0030, 0.0030], [0.0030, 0.0260, 0.0030], [0.0030, 0.0030, 0.0260]]
+loads:
+  - bus: main
+    p_kw: [18.0, 15.0, 21.0]
+    q_kvar: [6.0, 5.5, 7.0]
+  - bus: process
+    p_kw: [36.0, 28.0, 32.0]
+    q_kvar: [12.0, 9.0, 10.0]
+  - bus: utility
+    p_kw: [14.0, 18.0, 12.0]
+    q_kvar: [5.0, 6.5, 4.0]
+measurement_buses: [main, process, utility]
+future_fault_insertion_buses: [main, process, utility]

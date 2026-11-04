@@ -1,0 +1,11 @@
+# Versioned final Objective IV experiment configuration.
+seed: 20261104
+events_per_fault_class: 120
+normal_events: 480
+split: {train: 0.70, validation: 0.15, test: 0.15}
+source_pu_range: [0.95, 1.05]
+load_scale_range: [0.60, 1.35]
+phase_load_scale_range_unbalanced: [0.75, 1.25]
+measurement_noise_percent_range: [0.0, 1.0]
+fault_resistance_ohm_range: [0.01, 10.0]
+repeat_training_seeds: [20261104, 20261105, 20261106]

@@ -1,0 +1,52 @@
+{
+  "features": [
+    "v_main_a_v",
+    "v_main_b_v",
+    "v_main_c_v",
+    "v_main_imbalance_pct",
+    "v_main_zero_seq_v",
+    "v_main_negative_seq_v",
+    "v_process_a_v",
+    "v_process_b_v",
+    "v_process_c_v",
+    "v_process_imbalance_pct",
+    "v_process_zero_seq_v",
+    "v_process_negative_seq_v",
+    "v_utility_a_v",
+    "v_utility_b_v",
+    "v_utility_c_v",
+    "v_utility_imbalance_pct",
+    "v_utility_zero_seq_v",
+    "v_utility_negative_seq_v",
+    "i_source_main_a_a",
+    "i_source_main_b_a",
+    "i_source_main_c_a",
+    "i_main_process_a_a",
+    "i_main_process_b_a",
+    "i_main_process_c_a",
+    "i_main_utility_a_a",
+    "i_main_utility_b_a",
+    "i_main_utility_c_a",
+    "network_loss_kw",
+    "network_loss_kvar"
+  ],
+  "detector": {
+    "hidden_layers": [
+      24
+    ],
+    "activation": "relu",
+    "solver": "adam",
+    "alpha": 0.0001,
+    "max_iter": 600,
+    "early_stopping": true,
+    "validation_f1": 0.925
+  },
+  "classifier": {
+    "kernel": "rbf",
+    "C": 50.0,
+    "gamma": "scale",
+    "decision_function_shape": "ovr",
+    "validation_macro_f1": 0.8837474120082816
+  },
+  "seed": 20261103
+}

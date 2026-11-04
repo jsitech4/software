@@ -1,0 +1,56 @@
+{
+  "diagnostic": "Three-Phase Fault Detection client diagnostic",
+  "release_root": "C:\\Users\\PFG-ELECTRICAL-ENGR\\Documents\\Galaxies\\Resources\\Personal Stuffs\\Github\\software\\Machine_Learning_Algorithm_Based_Fault_Detection_System",
+  "checks": [
+    {
+      "check": "Required project files",
+      "status": "PASS",
+      "detail": "All required configuration and supplied model files are present."
+    },
+    {
+      "check": "Python dependencies and DSS-Python",
+      "status": "PASS",
+      "detail": "dss-python 0.15.7; scikit-learn 1.9.1; package 0.1.0"
+    },
+    {
+      "check": "Network configuration",
+      "status": "PASS",
+      "detail": "Loaded 4 buses and 3 three-phase branches."
+    },
+    {
+      "check": "Kirchhoff recursive solver",
+      "status": "PASS",
+      "detail": "Converged in 8 iterations; max KCL=2.842e-14 A, max KVL=0.000e+00 V."
+    },
+    {
+      "check": "OpenDSS engine",
+      "status": "PASS",
+      "detail": "OpenDSS steady-state solve converged."
+    },
+    {
+      "check": "Supplied NN/SVM models",
+      "status": "PASS",
+      "detail": "Loaded NN, SVM and 29-feature schema."
+    },
+    {
+      "check": "Normal OpenDSS simulation and inference",
+      "status": "PASS",
+      "detail": "Ground truth NORMAL; NN NORMAL; hybrid NORMAL."
+    },
+    {
+      "check": "LG OpenDSS simulation and inference",
+      "status": "PASS",
+      "detail": "Ground truth LG; NN FAULT; hybrid LG."
+    },
+    {
+      "check": "Result export",
+      "status": "PASS",
+      "detail": "Exported normal and LG measurements/metadata under results\\uat."
+    }
+  ],
+  "summary": {
+    "pass": 9,
+    "fail": 0,
+    "blocked": 0
+  }
+}

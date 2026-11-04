@@ -1,0 +1,30 @@
+{
+  "acceptance_passed": true,
+  "checks": {
+    "converged": true,
+    "kcl_residual_within_1e-9_a": true,
+    "kvl_residual_within_1e-9_v": true,
+    "opendss_current_angle_within_2_degrees": true,
+    "opendss_current_magnitude_within_2_percent": true,
+    "opendss_total_loss_within_2_percent": true,
+    "opendss_voltage_angle_within_1_degree": true,
+    "opendss_voltage_magnitude_within_1_percent": true,
+    "power_balance_within_1e-5_percent": true
+  },
+  "iterations": 8,
+  "max_kcl_residual_a": 2.842170943040401e-14,
+  "max_kvl_residual_v": 0.0,
+  "max_voltage_change_v": 6.9360608846507675e-09,
+  "opendss_comparison": {
+    "max_branch_current_angle_error_deg": 0.0053224495552228746,
+    "max_branch_current_magnitude_error_percent": 0.005647637048721307,
+    "max_bus_voltage_angle_error_deg": 0.005345037120548568,
+    "max_bus_voltage_magnitude_error_percent": 0.006438515494779837,
+    "total_loss_magnitude_error_percent": 0.006677310510897426
+  },
+  "power_balance_residual_percent": 6.180825303783264e-10,
+  "power_balance_residual_va": {
+    "imag": -4.059875209350139e-07,
+    "real": -1.2333366612438112e-06
+  }
+}

@@ -1,0 +1,20 @@
+Clear
+Set DefaultBaseFrequency=50
+New Circuit.ObjectiveI bus1=source.1.2.3 basekV=0.4 pu=1 phases=3 angle=0
+Set VoltageBases=[0.4]
+New Line.source_main phases=3 bus1=source.1.2.3 bus2=main.1.2.3 units=km length=1 Rmatrix=[0.004 | 0.0004 0.004 | 0.0004 0.0004 0.004] Xmatrix=[0.003 | 0.0003 0.003 | 0.0003 0.0003 0.003] Cmatrix=[0 | 0 0 | 0 0 0]
+New Line.main_process phases=3 bus1=main.1.2.3 bus2=process.1.2.3 units=km length=1 Rmatrix=[0.052 | 0.006 0.052 | 0.006 0.006 0.052] Xmatrix=[0.031 | 0.004 0.031 | 0.004 0.004 0.031] Cmatrix=[0 | 0 0 | 0 0 0]
+New Line.main_utility phases=3 bus1=main.1.2.3 bus2=utility.1.2.3 units=km length=1 Rmatrix=[0.043 | 0.005 0.043 | 0.005 0.005 0.043] Xmatrix=[0.026 | 0.003 0.026 | 0.003 0.003 0.026] Cmatrix=[0 | 0 0 | 0 0 0]
+New Load.main_1 phases=1 bus1=main.1.0 conn=wye model=1 kV=0.2309401077 kW=18 kvar=6
+New Load.main_2 phases=1 bus1=main.2.0 conn=wye model=1 kV=0.2309401077 kW=15 kvar=5.5
+New Load.main_3 phases=1 bus1=main.3.0 conn=wye model=1 kV=0.2309401077 kW=21 kvar=7
+New Load.process_1 phases=1 bus1=process.1.0 conn=wye model=1 kV=0.2309401077 kW=36 kvar=12
+New Load.process_2 phases=1 bus1=process.2.0 conn=wye model=1 kV=0.2309401077 kW=28 kvar=9
+New Load.process_3 phases=1 bus1=process.3.0 conn=wye model=1 kV=0.2309401077 kW=32 kvar=10
+New Load.utility_1 phases=1 bus1=utility.1.0 conn=wye model=1 kV=0.2309401077 kW=14 kvar=5
+New Load.utility_2 phases=1 bus1=utility.2.0 conn=wye model=1 kV=0.2309401077 kW=18 kvar=6.5
+New Load.utility_3 phases=1 bus1=utility.3.0 conn=wye model=1 kV=0.2309401077 kW=12 kvar=4
+Set Mode=Snap
+Set ControlMode=Static
+CalcVoltageBases
+Solve

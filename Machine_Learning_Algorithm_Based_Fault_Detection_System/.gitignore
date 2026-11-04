@@ -1,0 +1,30 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+tmp/
+results/**/pytest-*.xml
+results/**/*pytest*.xml
+results/**/coverage.xml
+
+# Local configuration and generated development artefacts
+.streamlit/secrets.toml
+.coverage
+*.log
+
+# Internal review, client handover, and duplicated release packaging
+# These remain on the local machine; publish the runnable source instead.
+INDEPENDENT_TECHNICAL_REVIEW/
+INDEPENDENT_TECHNICAL_REVIEW.zip
+UPLOAD_FOR_EXTERNAL_REVIEW/
+FINAL_INDEPENDENT_AUDIT/
+FINAL_MENG_RESEARCH_REPORT/
+CLIENT_RESULTS_EXPLANATION/
+Three_Phase_Fault_Detection_FINAL/
+Three_Phase_Fault_Detection_v1.0.0_FINAL/
+*.zip
+
+# Original reference material and internal workflow prompts
+doc/reference/
+prompt/
