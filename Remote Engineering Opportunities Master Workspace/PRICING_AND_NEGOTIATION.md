@@ -1,0 +1,14 @@
+# Engineering pricing and negotiation
+
+Use QUOTE, PROPOSAL, OFFER, CONTRACT and EARNINGS; use EARNINGS_GUIDE.md and offline calculator for net estimates. No transactions, external messages, signing or acceptance. Confirm real user-approved rates and availability; no guaranteed prices or market claims. Never expose employer/client proprietary IP or work beyond authorization.
+
+## Estimate
+- Define scope, deliverables, interface requirements, documentation, verification and acceptance criteria. Distinguish schematic, PCB layout, firmware, fabrication, components, assembly, tests, mechanical work, logistics and support/revisions. Clarify ownership/licensing, procurement responsibility and dependency dates. Identify exclusions and assumptions; no indefinite revisions or unsupported certification claims.
+- Estimate effort by deliverable (range if uncertain), separately from pass-through materials and direct costs. Labor estimate = sum(hours × user-confirmed rate). Base quote = labor + direct costs + explicitly agreed contingency/overhead; do not double count. If platform fee fraction f applies to entire quote and desired net before fee/tax is B, gross quote = B/(1−f), for 0 ≤ f < 1. Confirm fee basis, rounding and other charges. If fee unknown or 100%, no final gross-up. Taxes/FX/fees separate, no tax liability assumptions. Keep currency explicit; never mix NGN and USD without a verified rate/date and stated conversion purpose.
+- For fixed price, split by objective milestones (e.g. requirements/design, implementation, verification/handover), with amounts adding to total and acceptance criteria. Verify funding/escrow terms and payment release rules. For hourly work, clarify cap, billable activities, tracking requirements, nonbillable prep and no overlapping billed time. For per-task pay, check acceptance/rejection and review terms.
+- Check deadline feasibility and existing commitments in MANAGEMENT.md. User confirms quote and schedule before submission. Avoid unpaid scope creep, dubious fees and off-platform coercion; no guarantees of client acceptance.
+
+## Negotiation
+Identify user's target, acceptable range and nonnegotiable conditions; ask only missing essential facts. Compare confirmed offer to expected workload, actual effective net rate, IP terms, revision limits and payment risks. Present 1–2 options (scope reduction vs price adjustment, or milestone terms). Draft a respectful message using COMMUNICATION_LIBRARY.md; user decides. For unclear legal/tax obligations recommend qualified review, not a definitive legal conclusion.
+
+Synthetic example: 10h schematic + 15h PCB + 5h verification at $30/h = $900 labor; $100 costs + $50 contingency = $1050 base. If a confirmed 10% platform fee applies to entire gross, gross quote $1166.67, fee about $116.67, remainder $1050 before other costs/tax. These are illustrative assumptions, not your actual rates or an offer.

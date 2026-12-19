@@ -1,0 +1,2 @@
+# Intentionally no exclusion rules. Track all supplied workspace files.
+# Keep passwords, tokens, identity documents and restricted/NDA material outside this repository.

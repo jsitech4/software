@@ -1,0 +1,2 @@
+# Phase 14 — Integration QA and optimization
+Governed by `../CODEX_MASTER_PROMPT.md`. Inputs: all feature modules. Outputs: end-to-end offline/network, migration, accessibility, performance, image and power validation; CI configuration and remediation. Modules: all. IDs: QA-01. Accept: complete required user scenario and all screens have no crashing path. Test: clean/build/lint/unit/instrumentation/manual matrix. Dependency: Phases 1–13. Checkpoint: full test report/matrix.

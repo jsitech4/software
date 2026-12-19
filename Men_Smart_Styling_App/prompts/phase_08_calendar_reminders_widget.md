@@ -1,0 +1,2 @@
+# Phase 08 — Scheduling, reminders and widget
+Governed by `../CODEX_MASTER_PROMPT.md`. Inputs: saved outfits/availability and generator. Outputs: month/week/day/repeating planning, auto-week planner, checklists, notification channels/permissions/rescheduling and AppWidget. Modules: feature:planner, feature:reminders, widget. IDs: PLAN-01, REM-01. Accept: edits atomically update plan/reminder; timing limitations stated; reboot/timezone paths handled. Test: planner/reboot/DST/permission/widget tests. Dependency: Phase 3/7. Checkpoint: build/test/matrix.

@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#0a1014" />
+    <title>Grandmasters Arena</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="stylesheet" href="/style.css?v=2" />
+    <link rel="stylesheet" href="/import-feedback.css?v=1" />
+    <link rel="stylesheet" href="/game-alert.css?v=1" />
+    <link rel="stylesheet" href="/piece-polish.css?v=1" />
+    <link rel="stylesheet" href="/piece-sets.css?v=1" />
+    <link rel="stylesheet" href="/board-themes.css?v=1" />
+    <link rel="stylesheet" href="/standard-ui.css?v=1" />
+    <link rel="stylesheet" href="/game-menu.css?v=1" />
+    <link rel="stylesheet" href="/game-review.css?v=1" />
+    <link rel="stylesheet" href="/layout-compact.css?v=3" />
+    <link rel="stylesheet" href="/play-feedback.css?v=1" />
+    <link rel="stylesheet" href="/responsive.css?v=2" />
+    <link rel="stylesheet" href="/tournament-theme.css?v=2" />
+    <link rel="stylesheet" href="/piece-center.css?v=7" />
+    <link rel="stylesheet" href="/training-arena.css?v=1" />
+    <link rel="stylesheet" href="/training-session.css?v=2" />
+    <link rel="stylesheet" href="/training-mastery.css?v=4" />
+    <link rel="stylesheet" href="/training-progress.css?v=1" />
+    <link rel="stylesheet" href="/training-dialog.css?v=2" />
+    <link rel="stylesheet" href="/training-main-controls.css?v=3" />
+    <link rel="stylesheet" href="/grandmaster-challenge.css?v=4" />
+    <link rel="stylesheet" href="/accessibility.css?v=1" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">♞</span>
+          <h1>Grandmasters Arena</h1>
+        </div>
+        <div class="top-actions">
+          <button id="soundToggle" class="sound-toggle" type="button" aria-label="Mute sound" title="Mute sound">♪</button>
+          <span id="engineStatus" class="badge" role="status" hidden
+            >Engine starting</span
+          >
+          <details id="gameMenu" class="game-menu">
+            <summary aria-label="Game menu" title="Game menu">&#8942;</summary>
+            <div class="game-menu-panel">
+              <button id="rematch" class="menu-primary">Rematch</button>
+              <button id="newGameMenu">New game settings</button>
+              <button id="openTraining">Training arena</button>
+              <hr />
+              <button id="undo">Take back move</button>
+              <button id="pause">Pause clock</button>
+              <button id="flipMenu">Flip board</button>
+              <button id="openTools">Game tools</button>
+              <hr />
+              <button id="resign" class="quiet-danger">Resign</button>
+            </div>
+          </details>
+        </div>
+      </header>
+      <main class="arena">
+        <section class="play" aria-label="Chess game">
+          <div class="player player-top">
+            <div class="player-meta">
+              <span id="topPlayer">Opponent</span>
+              <span id="topCaptured" class="captures" aria-label="Opponent's captured pieces"></span>
+            </div>
+            <strong id="topClock" class="clock">∞</strong>
+          </div>
+          <div class="boardwrap">
+            <div class="eval" title="White advantage">
+              <div id="evalFill"></div>
+            </div>
+            <div id="board" aria-label="Chess board"></div>
+            <div
+              id="boardAlert"
+              class="board-alert"
+              role="status"
+              aria-live="assertive"
+              hidden
+            ></div>
+          </div>
+          <div class="player player-bottom">
+            <div class="player-meta">
+              <span id="bottomPlayer">You</span>
+              <span id="bottomCaptured" class="captures" aria-label="Your captured pieces"></span>
+            </div>
+            <div class="board-review" aria-label="Position review">
+              <button id="reviewFirstBoard" class="icon-button" title="Start of game" aria-label="Start of game">«</button><button id="reviewPrevBoard" class="icon-button" title="Previous position" aria-label="Previous position">‹</button><button id="reviewNextBoard" class="icon-button" title="Next position" aria-label="Next position">›</button><button id="reviewLastBoard" class="icon-button" title="Return to live game" aria-label="Return to live game">»</button>
+            </div>
+            <strong id="bottomClock" class="clock">∞</strong>
+          </div>
+          <div id="status" class="status" role="status"></div>
+          <div id="openingName" class="opening-name" aria-live="polite"></div>
+          <section id="trainingGuide" class="training-guide" aria-live="polite" hidden>
+            <div class="training-guide-heading"><span class="section-kicker">COACH GUIDE</span><strong id="trainingGuideMove">Coach preparing</strong></div>
+            <p id="trainingGuideOpponent"></p>
+            <p id="trainingGuideAdvice"></p>
+          </section>
+          <div class="board-actions">
+            <button id="hint" class="accent-action">Hint</button><button id="bestMoveCheck" class="accent-action">Best move check</button><button id="trainingNext" class="accent-action">Next drill</button><button id="flip">Flip board</button>
+          </div>
+        </section>
+        <aside class="side-panel">
+          <dialog id="gameSettings" class="card setup-card" aria-labelledby="settingsTitle">
+            <div class="card-heading">
+              <div>
+                <span class="section-kicker">MATCH</span>
+                <h2 id="settingsTitle">New game</h2>
+              </div>
+              <button id="closeSettings" class="close-settings" type="button" aria-label="Close game settings" title="Close settings">&times;</button>
+            </div>
+            <div class="grid">
+              <label
+                >Mode<select id="mode">
+                  <option value="engine">Play engine</option>
+                  <option value="grandmaster">Grandmaster challenge</option>
+                  <option value="sparring">Adaptive sparring</option>
+                  <option value="local">Local two-player</option>
+                  <option value="training" hidden>Training arena</option>
+                </select></label
+              ><label
+                >Play as<select id="side">
+                  <option value="w">White</option>
+                  <option value="b">Black</option>
+                  <option value="random">Random</option>
+                </select></label
+              ><label
+                >Opponent style<select id="style">
+                  <option value="best">Maximum strength</option>
+                  <option value="attack">Tactical</option>
+                  <option value="positional">Positional</option>
+                  <option value="dynamic">Dynamic</option>
+                  <option value="solid">Solid endgame</option>
+                  <option value="defense">Defensive</option>
+                </select></label
+              ><label
+                >Strength<select id="strength">
+                  <option value="beginner">Beginner</option>
+                  <option value="club">Club</option>
+                  <option value="expert">Expert</option>
+                  <option value="master">Master</option>
+                  <option value="max" selected>Unrestricted</option>
+                </select></label
+              ><label class="grandmaster-field"
+                >Grandmaster coaching<select id="grandmasterFocus">
+                  <option value="all" selected>All-round mastery</option>
+                  <option value="attack">Attacking plans</option>
+                  <option value="defense">Defensive resources</option>
+                  <option value="tactical">Tactical calculation</option>
+                  <option value="positional">Positional play</option>
+                  <option value="endgame">Endgame technique</option>
+                </select></label
+              ><label
+                >Time control<select id="time">
+                  <option value="0,0">Unlimited</option>
+                  <option value="180,2">3 + 2</option>
+                  <option value="300,0">5 + 0</option>
+                  <option value="600,5">10 + 5</option>
+                  <option value="900,10">15 + 10</option>
+                  <option value="1800,0">30 + 0</option>
+                </select></label
+              ><label
+                >Search time<select id="think">
+                  <option value="500">0.5 seconds</option>
+                  <option value="1500" selected>1.5 seconds</option>
+                  <option value="4000">4 seconds</option>
+                  <option value="10000">10 seconds</option>
+                  <option value="30000">30 seconds</option>
+                </select></label
+              ><label
+                >Board theme<select id="boardTheme">
+                  <option value="classic" selected>Tournament green</option>
+                  <option value="green">Warm wood</option>
+                  <option value="blue">Slate blue</option>
+                  <option value="walnut">Walnut</option>
+                </select></label
+              ><label
+                >Piece style<select id="pieceSet">
+                  <option value="classic">Classic Staunton</option>
+                  <option value="tournament">Neo tournament</option>
+                  <option value="modern">Minimal</option>
+                  <option value="monochrome" selected>Monochrome tournament</option>
+                </select></label
+              <label
+                >Board guides<select id="guides">
+                  <option value="yes">Show legal moves</option>
+                  <option value="no">Hide legal moves</option>
+                </select></label
+              ><label
+                >Sound<select id="sound">
+                  <option value="yes" selected>On</option>
+                  <option value="no">Off</option>
+                </select></label
+              ><label
+                >Board contrast<select id="contrast">
+                  <option value="normal" selected>Standard</option>
+                  <option value="high">High contrast</option>
+                </select></label
+              ><label
+                >Piece size<select id="pieceSize">
+                  <option value="standard" selected>Standard</option>
+                  <option value="large">Large</option>
+                </select></label
+              ><label
+                >Motion<select id="motion">
+                  <option value="standard" selected>Standard</option>
+                  <option value="reduced">Reduced</option>
+                </select></label
+              ><label class="advanced-field"
+                >Engine build<select id="build">
+                  <option value="lite">Lite / fast load</option>
+                  <option value="full">Full / stronger</option>
+                </select></label
+              >
+            </div>
+            <button id="newGame" class="primary">Start game</button>
+          </dialog>
+          <dialog id="trainingArena" class="card training-arena-dialog" aria-labelledby="trainingArenaTitle">
+          <section id="coachCard" class="coach-card">
+            <div class="card-heading">
+              <div>
+                <span class="section-kicker">TRAINING ARENA</span>
+                <h2 id="trainingArenaTitle">Your practice plan</h2>
+              </div>
+              <strong id="coachScore">Ready</strong>
+              <button id="closeTraining" class="close-settings" type="button" aria-label="Close training arena" title="Close training arena">&times;</button>
+            </div>
+            <label class="training-focus-control">Training focus<select id="trainingTheme">
+              <option value="tactics">Tactical vision</option>
+              <option value="opening">Opening discipline</option>
+              <option value="endgame">Endgame technique</option>
+            </select></label>
+            <button id="startGuidedGame" class="training-primary-action accent-action">Play adaptive tactical vision</button>
+            <div class="training-stats" aria-label="Training progress">
+              <div><strong id="trainingAccuracy">—</strong><span>Solve rate</span></div>
+              <div><strong id="trainingStreak">0</strong><span>Streak</span></div>
+              <div><strong id="trainingSolved">0/220</strong><span>Drills solved</span></div>
+              <div><strong id="trainingRating">1200</strong><span>Training rating</span></div>
+              <div><strong id="trainingDaily">0/10</strong><span>Daily target</span></div>
+              <div><strong id="trainingReviewCount">0</strong><span>Reviews due</span></div>
+            </div>
+            <section class="grandmaster-path" aria-label="Grandmaster progression">
+              <div><span class="section-kicker">GRANDMASTER PATH</span><strong id="trainingRank">Club player</strong></div>
+              <p id="trainingRankDetail">Build your first training rating milestone.</p>
+              <i><b id="trainingRankProgress"></b></i>
+            </section>
+            <div class="training-modes" role="group" aria-label="Training format">
+              <button type="button" class="training-mode active" data-training-format="guided">Guided lessons</button>
+              <button type="button" class="training-mode" data-training-format="sprint">3 min sprint</button>
+              <button type="button" class="training-mode" data-training-format="review">Review mistakes</button>
+            </div>
+            <p id="dailyPlan" class="daily-plan">Today’s focus is being prepared.</p>
+            <div class="mastery-panel" aria-label="Skill mastery">
+              <div><span>Tactics</span><i><b id="masteryTactics"></b></i></div>
+              <div><span>Openings</span><i><b id="masteryOpening"></b></i></div>
+              <div><span>Endgames</span><i><b id="masteryEndgame"></b></i></div>
+            </div>
+            <div class="repertoire-actions" aria-label="Opening study">
+              <button id="whiteRepertoire">White repertoire</button>
+              <button id="blackRepertoire">Black repertoire</button>
+              <button type="button" data-master-lesson="morphy">Morphy model</button>
+              <button type="button" data-master-lesson="capablanca">Capablanca model</button>
+              <button type="button" data-master-lesson="kasparov">Kasparov model</button>
+            </div>
+            <div class="training-achievements" aria-label="Training milestones">
+              <span id="achievementDaily">Daily goal ahead</span>
+              <span id="achievementStreak">Build a 3-drill streak</span>
+              <span id="achievementRating">Reach 1400 rating</span>
+            </div>
+            <section class="curriculum-panel" aria-label="Twelve week curriculum">
+              <header><strong id="curriculumWeek">Week 1 of 12</strong><span class="section-kicker">ROADMAP</span></header>
+              <p id="curriculumPlan">Build your calculation habits with short, accurate tactical work.</p>
+              <div id="ratingTrend" class="rating-trend" aria-label="Training rating trend"></div>
+            </section>
+            <div class="training-tracks" aria-label="Choose a training focus">
+              <button type="button" class="training-track" data-training-track="tactics"><span>Tactical vision</span><small id="trackTactics">Start here</small></button>
+              <button type="button" class="training-track" data-training-track="opening"><span>Opening discipline</span><small id="trackOpening">Start here</small></button>
+              <button type="button" class="training-track" data-training-track="endgame"><span>Endgame technique</span><small id="trackEndgame">Start here</small></button>
+            </div>
+            <div class="drill-panel">
+              <div class="drill-heading">
+                <span id="drillMeta">ADAPTIVE COACH</span>
+                <span id="drillStep">Choose a track</span>
+              </div>
+              <h3 id="drillTitle">Your coach report</h3>
+              <p id="drillObjective" class="coach-copy">Choose a focus and start training.</p>
+              <p id="coachMessage" class="muted"></p>
+              <div class="drill-progress" aria-label="Current drill progress"><span id="drillProgress"></span></div>
+            </div>
+            <div class="training-actions">
+              <button id="nextDrill" class="accent-action">Start recommended drill</button>
+              <button id="loadFreshPuzzle">Fresh rated puzzle</button>
+              <button id="practiceMyMistake" disabled>Practice my mistake</button>
+              <button id="backupTraining">Backup training</button>
+              <button id="restoreTrainingBackup">Restore backup</button><input id="trainingBackupFile" type="file" accept="application/json" hidden />
+              <button id="trainingHint" disabled>Show hint</button>
+              <button id="trainingRestart" disabled>Restart drill</button>
+              <button id="resetTraining" class="quiet-danger">Reset progress</button>
+            </div>
+          </section>
+          </dialog>
+          <section class="card analysis-card">
+            <div class="card-heading">
+              <div>
+                <span class="section-kicker">STOCKFISH</span>
+                <h2>Analysis</h2>
+              </div>
+              <strong id="evaluation">—</strong>
+            </div>
+            <p id="analysisNote" class="muted">
+              Use Hint to inspect the position.
+            </p>
+            <div id="lines"></div>
+            <div class="actions">
+              <button id="reviewLast">Review last move</button>
+              <button id="tablebase" disabled>Check tablebase</button>
+            </div>
+          </section>
+          <dialog id="gameTools" class="card tools-card" aria-labelledby="toolsTitle">
+            <div class="card-heading tools-dialog-heading">
+              <div>
+                <span class="section-kicker">GAME TOOLS</span>
+                <h2 id="toolsTitle">PGN, FEN &amp; history</h2>
+              </div>
+              <button id="closeTools" class="close-settings" type="button" aria-label="Close game tools" title="Close game tools">&times;</button>
+            </div>
+            <div class="tool-content">
+              <div class="row">
+                <h2>Move history</h2>
+                <button id="export">Export PGN</button>
+              </div>
+              <div id="history" class="history"></div>
+              <div class="row library-heading">
+                <h2>Game library</h2>
+                <button id="analyseGame">Analyse game</button>
+              </div>
+              <div id="gameLibrary" class="game-library"></div>
+              <div class="actions">
+                <button id="copyFen">Copy FEN</button
+                ><button id="restore">Restore saved</button
+                ><button id="choosePgn">Import PGN file</button
+                ><input
+                  id="pgnFile"
+                  type="file"
+                  accept=".pgn,application/x-chess-pgn,text/plain"
+                  hidden
+                />
+              </div>
+              <textarea
+                id="importText"
+                rows="3"
+                placeholder="Paste a FEN position or PGN game"
+              ></textarea>
+              <div class="actions">
+                <button id="loadAny" class="accent-action">
+                  Load pasted game</button
+                ><button id="loadFen">FEN</button
+                ><button id="loadPgn">PGN</button>
+              </div>
+              <p
+                id="importFeedback"
+                class="import-feedback"
+                role="status"
+                aria-live="polite"
+              >
+                Paste a position or game, then load it.
+              </p>
+            </div>
+          </dialog>
+        </aside>
+      </main>
+    </div>
+    <dialog id="promotion">
+      <h2>Promote pawn</h2>
+      <div id="promotionOptions" class="actions"></div>
+      <button id="cancelPromotion">Cancel</button>
+    </dialog>
+    <dialog id="gameResult" class="result-dialog" aria-labelledby="resultTitle">
+      <div class="card-heading">
+        <div>
+          <span class="section-kicker">GAME COMPLETE</span>
+          <h2 id="resultTitle">Game complete</h2>
+        </div>
+        <button id="closeResult" class="close-settings" type="button" aria-label="Close result">&times;</button>
+      </div>
+      <p id="resultSummary" class="result-summary"></p>
+      <section id="grandmasterReport" class="grandmaster-report" hidden aria-labelledby="grandmasterReportTitle">
+        <div class="grandmaster-report-heading">
+          <div>
+            <span class="section-kicker">GRANDMASTER CHALLENGE</span>
+            <h3 id="grandmasterReportTitle">Your challenge report</h3>
+          </div>
+          <strong id="grandmasterReportAccuracy">--</strong>
+        </div>
+        <p id="grandmasterReportStatus" class="grandmaster-report-status"></p>
+        <div id="grandmasterPhaseScores" class="grandmaster-score-grid" aria-label="Game phase scores"></div>
+        <div id="grandmasterStyleScores" class="grandmaster-style-grid" aria-label="Playing style scores"></div>
+        <div class="grandmaster-critical-section">
+          <span class="section-kicker">CRITICAL MOMENTS</span>
+          <ol id="grandmasterCriticalMoments" class="grandmaster-critical-moments"></ol>
+        </div>
+        <p id="grandmasterNextFocus" class="grandmaster-next-focus"></p>
+        <button id="trainChallengeFocus" class="grandmaster-train-focus" type="button" hidden>Train this focus</button>
+      </section>
+      <div id="reviewScore" class="review-score"></div>
+      <div id="reviewMarkers" class="review-markers"></div>
+      <p id="reviewInsight" class="review-insight"></p>
+      <div>
+        <span id="reviewGraphLabel" class="section-kicker">MATERIAL BALANCE</span>
+        <div id="reviewGraph" class="review-graph" aria-label="Material balance by move"></div>
+      </div>
+      <div class="result-actions">
+        <button id="rematchResult" class="primary">Rematch</button>
+        <button id="newGameResult">New game</button>
+        <button id="analyseResult">Analyse game</button>
+        <button id="practiceKeyMoment" disabled>Try key position</button>
+        <button id="reviewResult">Review moves</button>
+      </div>
+    </dialog>
+    <script type="module" src="/app.js?v=27"></script>
+  </body>
+</html>

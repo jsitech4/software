@@ -10,7 +10,7 @@ Copy-Item .env.example .env
 ./scripts/start-dev.ps1
 ```
 
-The script does not seed accounts or participant data. Configure Keycloak roles and real TOTP enrollment through its administration UI. Use `./scripts/stop-dev.ps1` to stop without removing volumes. Use backup/restore scripts only after setting database variables in the caller environment; run either with `-DryRun` first.
+The script does not seed accounts or participant data. Configure Keycloak roles and real TOTP enrollment through its administration UI. Use `./scripts/stop-dev.ps1` to stop without removing volumes. Backup and restore helpers use the PostgreSQL container identity, so do not export database credentials to the host. Run either with `-DryRun` first. `restore.ps1` recreates only an explicitly isolated restore database and refuses the live primary database.
 
 Keycloak is deliberately published only through Caddy at `http://localhost/idp/`; therefore local `KEYCLOAK_PUBLIC_HOSTNAME` must be `http://localhost/idp`.
 

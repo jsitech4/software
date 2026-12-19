@@ -1,0 +1,5 @@
+# Data model
+
+Current implemented entities: `CatalogueOutfitEntity`, `SavedOutfitEntity`, `ScheduledOutfitEntity`, `ProfileEntity`, `StylePreferencesEntity`, `GarmentEntity`, `GarmentImageEntity`, `CareTaskEntity`, `OutfitEntity`, and `OutfitPieceEntity`. They use stable opaque IDs/date keys, soft deletion where applicable, and a versioned Room 1→2 migration. Schema exports are written under `app/schemas`.
+
+Room v3 includes: Profile, Measurements, StylePreferences, DressCodeRule, Garment, GarmentImage, GarmentColor, GarmentAvailability, CareTask, TailoringTask, Outfit, OutfitPiece, OutfitValidation, StylingRuleSet, Collection, CollectionAsset, Occasion, CalendarEvent, ScheduledOutfit, ReminderSettings, ChecklistItem, WearEvent, OutfitFeedback, ShoppingWish, Budget, PackingTrip, PackingItem, UserFavorite, SyncJournal, BackupMetadata, WeatherSnapshot and ContentManifest. References use durable opaque IDs and indices where queried; photo paths remain app-private and excluded from plain JSON exports. Schema versions are exported under `app/schemas`; migrations are v1→v2 and v2→v3.

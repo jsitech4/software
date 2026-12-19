@@ -5,6 +5,7 @@
     Strict-Transport-Security "max-age=31536000; includeSubDomains"
     X-Content-Type-Options "nosniff"
     Referrer-Policy "no-referrer"
+    Permissions-Policy "camera=(), microphone=(), geolocation=()"
     X-Frame-Options "DENY"
     Content-Security-Policy "default-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'"
   }
@@ -12,7 +13,12 @@
     reverse_proxy api:8000
   }
   handle /idp/* {
-    reverse_proxy keycloak:8080
+    # Keycloak 26's administration UI uses an inline import map to resolve
+    # its ESM dependencies. Keep this exception scoped to the IdP route.
+    reverse_proxy keycloak:8080 {
+      header_down Content-Security-Policy "default-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"
+      header_down X-Frame-Options "SAMEORIGIN"
+    }
   }
   handle /admin/* {
     uri strip_prefix /admin

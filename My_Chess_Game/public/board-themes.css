@@ -1,0 +1,1 @@
+body[data-board-theme="classic"]{--light:#f0d9b5;--dark:#b58863}body[data-board-theme="green"]{--light:#e7e5d2;--dark:#77917c}body[data-board-theme="blue"]{--light:#d7e1e8;--dark:#5f7d95}body[data-board-theme="walnut"]{--light:#e6cfaa;--dark:#835c3f}.sq{transition:background-color .18s ease,color .18s ease}

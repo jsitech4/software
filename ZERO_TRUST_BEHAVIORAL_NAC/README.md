@@ -48,6 +48,14 @@ step.txt              Continuation handoff for a future Codex session
 - A modern browser. A private/incognito window is useful for a clean login test.
 - Optional host development tools: Python 3.12+ and Node 20+.
 
+## Client demonstration package
+
+To create a clean local-sandbox handover archive for a client, use
+`./scripts/export-client-demo.ps1`. The archive is deliberately whitelisted and
+excludes runtime databases, generated secrets, credentials, behavioural labels,
+research records, and model artefacts. See
+[the client demonstration handover guide](docs/client-demo-handover.md).
+
 Recommended local capacity: 4 CPU cores, 16 GB RAM, and 80 GB free disk.
 
 ## Fresh-clone setup on Windows PowerShell
@@ -142,6 +150,37 @@ docker compose ps
 docker compose logs --tail 100 keycloak
 curl.exe -sS http://localhost/api/v1/health/live
 ```
+
+## Browser smoke tests
+
+With the Compose stack running, execute the credential-free Playwright smoke
+suite from PowerShell:
+
+```powershell
+./scripts/test-e2e.ps1
+```
+
+It uses the locally installed Microsoft Edge channel by default and verifies the
+public participant portal, anonymous administrator denial, protected-resource
+fail-closed behavior, and the BFF's Authorization Code + PKCE redirect. It does
+not sign in, collect behavior, require test-account credentials, or create
+participant data. Override `PLAYWRIGHT_CHANNEL` only when the named local
+browser is intentionally available.
+
+For a plain-language, zero-cost walkthrough of the running local prototype, see
+[the local demo guide](docs/local-demo-guide.md).
+
+## Local performance smoke check
+
+With the Compose stack running, measure the API liveness and fail-closed gateway
+denial paths without using a participant session:
+
+```powershell
+./scripts/performance-smoke.ps1
+```
+
+The check uses a forged opaque session identifier and expects denial. It is a
+short local regression smoke check, not a production capacity or load result.
 
 ## First Keycloak sign-in and password rotation
 

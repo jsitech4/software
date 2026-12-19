@@ -1,0 +1,26 @@
+﻿ID,Assessment,Format,Displayed_duration_or_count,Observed_status,Suggested_priority,Matching_roles_displayed,Displayed_upper_rate_not_offer,Preparation_notes,Snapshot_date,Next_review
+ASM-001,Domain Expert Interview,Interview,12 min,Not completed,Very high,3,$250/h max,Embedded systems domain; prepare actual experience,2026-12-03,Recheck dashboard
+ASM-002,Bilingual Competency,Interview,33 min,Not completed,Conditional,3,$78/h max,Only if professional fluency in another language,2026-12-03,Recheck dashboard
+ASM-003,Clinical Case Study,Interview,22 min,Not completed,Not relevant,2,$150/h max,Requires clinical qualifications,2026-12-03,Recheck dashboard
+ASM-004,Finance Interview,Interview,31 min,Not completed,Not relevant,2,$140/h max,Requires finance expertise,2026-12-03,Recheck dashboard
+ASM-005,Software Mastery Interview,Interview,41 min,Not completed,High,2,$150/h max,Review C/C++ and Python evidence,2026-12-03,Recheck dashboard
+ASM-006,Data Science Interview,Interview,30 min,Not completed,Conditional,1,$140/h max,Only with relevant ML/data expertise,2026-12-03,Recheck dashboard
+ASM-007,Situational Interview,Interview,18 min,Not completed,High,1,$60/h max,Practice STAR examples,2026-12-03,Recheck dashboard
+ASM-008,System Design Session,Interview,35 min,Not completed,High,1,$120/h max,Practice architecture and tradeoffs,2026-12-03,Recheck dashboard
+ASM-009,Algorithms Interview,Interview,27 min,Not completed,Medium,,,Practice complexity and data structures,2026-12-03,Recheck dashboard
+ASM-010,Audio Media Assessment,Form,4 questions,In progress,Conditional,,,Check suitability and rules before continuing independently,2026-12-03,Recheck dashboard
+ASM-011,Code Review Session,Interview,25 min,Not completed,High,,,Practice independent code reviews,2026-12-03,Recheck dashboard
+ASM-012,Consulting Interview,Interview,33 min,Not completed,Conditional,,,Assess consulting experience,2026-12-03,Recheck dashboard
+ASM-013,Creative Prompt Writing,Form,2 questions,Not started,Conditional,,,Prepare with unrelated exercises only,2026-12-03,Recheck dashboard
+ASM-014,General Assessment,Form,12 questions,In progress,Very high,,,Confirm timing and finish independently,2026-12-03,Recheck dashboard
+ASM-015,Hobbyist Interview,Interview,14 min,Not completed,Conditional,,,Only suitable genuine hobby,2026-12-03,Recheck dashboard
+ASM-016,Law Interview,Interview,30 min,Not completed,Not relevant,,,Requires legal expertise,2026-12-03,Recheck dashboard
+ASM-017,Math Contest,Interview,24 min,Not completed,Conditional,,,Only if suitable mathematical skills,2026-12-03,Recheck dashboard
+ASM-018,Olympiad Problem,Interview,27 min,Not completed,Conditional,,,Only if suitable mathematical skills,2026-12-03,Recheck dashboard
+ASM-019,Personal Introduction,Interview,9 min,Not completed,Very high,,,Practice accurate concise professional summary,2026-12-03,Recheck dashboard
+ASM-020,Quant Screen,Interview,48 min,Not completed,Low,,,Specialist quant expertise unconfirmed,2026-12-03,Recheck dashboard
+ASM-021,Software Engineering Demo,Interview,1h 47m,Not completed,Medium-high,,,Check practical coding requirements,2026-12-03,Recheck dashboard
+ASM-022,Visual Design Showcase,Interview,33 min,Not completed,Conditional,,,Only if qualified,2026-12-03,Recheck dashboard
+ASM-023,Visual Media Assessment,Form,11 questions,Not started,Conditional,,,Check requirements; practice separately,2026-12-03,Recheck dashboard
+ASM-024,Voice Acting Interview,Interview,17 min,Not completed,Low,,,Only if qualified,2026-12-03,Recheck dashboard
+ASM-025,Writing Interview,Interview,19 min,Not completed,Conditional,,,Technical writing may be relevant; verify scope,2026-12-03,Recheck dashboard

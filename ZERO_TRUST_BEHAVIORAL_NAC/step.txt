@@ -1,5 +1,5 @@
 ZERO-TRUST BEHAVIORAL NAC — CONTINUATION HANDOFF
-Updated: 2026-10-29 (Africa/Lagos)
+Updated: 2026-11-05 (Africa/Lagos)
 
 Purpose
 -------
@@ -40,8 +40,8 @@ Completed implementation work
 
 Current local runtime state
 ---------------------------
-- Docker engine is running.
-- Keycloak and Caddy are running and reachable through http://localhost.
+- Docker Desktop is running. On 2026-11-05 the stack was rebuilt and started;
+  PostgreSQL, Redis, Keycloak, and API reported healthy and all services were up.
 - Main URLs:
   participant app:  http://localhost/
   administrator UI: http://localhost/admin/
@@ -151,6 +151,203 @@ server-side local-demo data-exclusion safeguard has been deployed.
     builds, npm dependency audits (zero reported vulnerabilities), and Compose
     configuration validation. The only warning is the known third-party joblib
     deprecation warning.
+19. Completed: behavior-window intake now has a Redis-backed, per-server-session
+    sliding-window rate limit. The default is six attempts per 60 seconds; a
+    limited request returns HTTP 429 with `Retry-After`, and Redis unavailability
+    returns HTTP 503 rather than accepting unbounded telemetry. This is covered
+    by focused unit/security tests. On 2026-11-05, Ruff, 29 tests, both web
+    builds, Compose configuration validation, and diff whitespace checks passed.
+    The rebuilt API image was then checked against the running Redis service:
+    six synthetic non-user probes were accepted and the seventh was denied with
+    a 60-second retry window. The probe used no participant session, cookie,
+    credential, or behavioural data. The public endpoint's HTTP 429 contract is
+    covered by tests; an authenticated browser exercise remains optional.
+20. Completed: a fresh synthetic participant MFA login on 2026-11-05 created an
+    active participant session with authentication strength 2. One local-only
+    practice window was accepted, advancing the current non-research enrollment
+    from one to two usable windows; its risk was `insufficient_evidence` and it
+    was excluded from training. A browser request to `/protected/documents/`
+    returned HTTP 403. Server-side gateway evidence records matching expected
+    and actual Envoy denial with reason `enrollment_or_observation_insufficient`.
+21. Completed: a fresh synthetic MFA administrator login loaded the RBAC-protected
+    dashboard and revoked the current synthetic participant session. The
+    participant's next browser reload of `/protected/documents/` returned HTTP
+    403; persisted gateway evidence records `deny: session_not_active`, action
+    `revoke`, and matching expected/actual Envoy denial. No credentials, OTPs,
+    cookies, or real participant data were shared or used.
+22. Completed: credential-free Playwright browser smoke coverage was added under
+    `tests/e2e/` with `scripts/test-e2e.ps1` as its documented entry point. On
+    2026-11-05, all four live tests passed against the running stack: public
+    participant rendering, anonymous administrator denial, protected-resource
+    default denial, and BFF Authorization Code + PKCE redirect initiation. The
+    suite does not sign in or collect behaviour. Its npm dependency audit
+    reported zero vulnerabilities after Playwright was pinned to 1.64.1.
+23. Completed: a fresh synthetic participant session successfully exercised
+    `/api/v1/auth/step-up` on 2026-11-05. Keycloak required a new password-plus-
+    OTP login through `prompt=login` and `max_age=0`; the callback preserved
+    same-user session continuity, recorded MFA strength 2 and AMR `otp`, and
+    wrote the `step_up_completed` audit event. This verifies a locally initiated
+    synthetic step-up flow, not an automatic risk-triggered challenge.
+24. Completed: model lifecycle hardening now creates deterministic whole-session
+    train/validation/test partitions before candidate fitting, requires at least
+    three distinct non-synthetic sessions, and retains the split manifest in the
+    candidate record. An MFA administrator can invoke server-side held-out
+    evaluation; genuine-only data yields coverage and anomaly-score distributions
+    rather than invented impostor metrics. Promotion now requires this evaluation
+    and MFA-admin authorization. Local verification passed with 33 backend tests,
+    four Playwright tests, builds, and Compose configuration. No research model
+    was trained, evaluated, or promoted because no approved research data exists.
+25. Completed: behaviour-risk handling now transitions and audits the authoritative
+    server session as observation-insufficient, challenge-required, restricted,
+    or revoked. Extreme corroborated risk records a server-side revocation reason
+    so the next gateway request fails closed. The rebuilt API was healthy and
+    loaded the transition logic; 35 backend tests and four Playwright tests
+    passed. No empirical risk transition was claimed because no approved model
+    or research dataset exists.
+26. Completed: the MFA-admin research-manifest export workflow was implemented
+    with active export-eligibility filtering, local-test exclusion, pseudonymous
+    metadata only, and integrity-checked artifacts. After an artifact-directory
+    ownership repair, the synthetic administrator browser created and verified
+    a header-only export with zero consent-eligible rows. No participant data or
+    behavioural feature vectors were exported.
+27. Completed: the rebuilt MFA-admin dashboard displayed the server-backed
+    Operational report panel on 2026-11-05. It showed aggregate gateway/risk/audit
+    counts and the explicit privacy notice that behavioural feature vectors are
+    excluded. These are local operational counts only, not participant-study or
+    model-performance metrics.
+28. Completed: backup/restore helpers now use the PostgreSQL container's own
+    environment rather than requiring host variables. The non-mutating backup
+    dry run passed on 2026-11-05, and 40 backend tests passed. An authorized
+    backup/restore drill subsequently created a 186,100-byte temporary snapshot
+    and restored it into an isolated database, where migration version and
+    non-sensitive user/audit counts matched the live database. The live API
+    remained healthy. The temporary database and snapshot were removed. The
+    restore helper now refuses the primary database, so routine drills cannot
+    overwrite the running application database.
+29. Completed: browser consent withdrawal was tested with the local synthetic
+    participant. The same authenticated session was denied from the protected
+    resource with the server-persisted reason `active_consent_required` and
+    matching Envoy enforcement evidence. Consent was then restored in the
+    participant UI and confirmed active server-side.
+30. Completed: the local synthetic participant was denied from both protected
+    administrator and records routes. The persisted reasons were
+    `role_not_authorized`, with matching expected/actual Envoy enforcement.
+    Unit coverage now explicitly verifies the participant deny-side route
+    matrix. No normal allow decision was created or claimed.
+31. Completed: Redis was briefly stopped to test fail-closed behavioral intake.
+    A local synthetic browser submission displayed the protective service-
+    unavailable message (the API returned HTTP 503 rather than accepting data).
+    Redis was immediately restarted; all services became healthy and API
+    liveness remained HTTP 200.
+32. Completed: the API service was restarted as a local persistence check. The
+    same participant private-browser session survived the restart and continued
+    to report active consent. The API regained health and aggregate server
+    state confirmed non-revoked, unexpired sessions.
+33. Completed: credential-free browser automation now submits an OIDC callback
+    with an unknown state and untrusted code. The BFF returns HTTP 401 before
+    any code exchange; all five Playwright smoke tests pass.
+34. Completed: the participant portal now exposes its CSRF-protected Sign out
+    control. The local synthetic participant used it; the server recorded the
+    logout audit event and revoked the session with reason `user_logout`.
+35. Completed: Caddy edge hardening was checked live. Only Caddy publishes a
+    host port; participant/admin/protected responses carry CSP, frame-denial,
+    no-sniff, no-referrer, and restricted-permissions headers. This is now
+    covered by the six-case credential-free browser suite; it is not a TLS or
+    production deployment result.
+36. Completed: final local repository verification passed: Ruff, 44 backend
+    tests (with two third-party `joblib` deprecation warnings), both frontend
+    builds, Compose validation, dependency audits, and six credential-free
+    Playwright tests. All Compose services are running; API, PostgreSQL, Redis,
+    and Keycloak are healthy.
+37. Completed: production Compose validation found a Caddy mount conflict.
+    Production now replaces the local `/config` and `/data` temporary mounts
+    with named persistent volumes while keeping only `/tmp` as tmpfs. The
+    standard verification script checks both local and production merged
+    Compose configurations. No production stack was started.
+38. Completed: Python dependency scanning found and repaired known advisory
+    findings by upgrading pinned PyJWT to 2.15.0 and pytest to 9.0.3. The
+    requirements scan now reports no known vulnerabilities; `pip-audit` is
+    pinned and included in standard verification.
+39. Completed: the API and authorization-adapter images were rebuilt with the
+    patched dependencies. API health returned HTTP 200 and all six credential-
+    free Playwright checks passed afterward. Final verification now has 46
+    backend tests plus clean Python and npm dependency audits.
+40. Completed: production now requires a single `PUBLIC_HOSTNAME` and derives
+    Caddy, API, and Keycloak public addresses from it over HTTPS. Secure cookies
+    and non-demo mode are forced. The merged production configuration was
+    validated with `verify.invalid`; no real deployment was attempted.
+41. Completed: production Caddy now scopes Keycloak's necessary inline-module
+    CSP/frame exception to `/idp/*` only. The production Caddyfile validates
+    with a non-routable placeholder; the rest of the site keeps the stronger
+    policy. No production endpoint was started.
+42. Completed: standard verification now validates the production Caddyfile
+    with a non-routable hostname in addition to validating the merged Compose
+    configuration. Production edge syntax/configuration regressions are caught
+    before a real deployment.
+43. Completed: a non-destructive production preflight script now validates the
+    public hostname, production Compose/Caddy configuration, and required
+    secret placeholders without revealing values. It correctly blocked the
+    current local `.env` because its database password remains a placeholder;
+    no service or deployment was started.
+44. Completed: a production Keycloak helper now derives the BFF redirect URI
+    and web origin from a supplied public hostname. It is plan-only by default
+    and needs an explicit `-Apply` against a running production stack before it
+    can make a realm change. The default plan mode was tested without changes.
+45. Completed: `docs/traceability.md` now maps every AC-01 through AC-15
+    acceptance gate to implementation, validation evidence, and factual limits.
+    It distinguishes local prototype evidence from external research and
+    deployment blockers.
+46. Completed: server risk responses now return the authoritative session state
+    to the participant portal. A `challenge-required` state visibly directs the
+    user to the existing Keycloak step-up route. The stack was rebuilt and
+    focused/backend/browser tests passed; no synthetic risk challenge was
+    fabricated, so empirical automatic triggering remains unverified.
+47. Completed: automated behavior-intake validation now rejects unknown or
+    sensitive feature fields, stale timestamps, and invalid clock-order flags
+    before normal processing. The checks create no browser telemetry or local
+    database records.
+48. Completed: an isolated database test verifies replay protection: duplicate
+    behavior event identifiers violate the unique constraint and are handled by
+    the API's existing HTTP 409 replay response. No local stack data changed.
+49. Completed: direct CSRF tests now prove that missing or mismatched double-
+    submit tokens return HTTP 403, while a matching header/cookie pair is
+    accepted. No browser session or local stack data was used.
+50. Completed: direct session-guard tests now reject malformed cookies before
+    database lookup and reject missing, revoked, or expired server sessions with
+    HTTP 401. Only a current active server session is accepted.
+51. Completed: OIDC step-up tests now prove fresh reauthentication requests use
+    `prompt=login` and `max_age=0`, and unsafe external/protocol-relative return
+    paths are rejected before an OIDC attempt is stored.
+52. Completed: direct administrator-guard tests now reject non-admin roles and
+    administrators with insufficient authentication strength. Only a server-side
+    admin with MFA strength 2 is accepted.
+53. Completed: the full local verification batch now passes with 69 backend
+    tests, six credential-free Playwright tests, clean npm dependency audit,
+    and 11 running Compose services. The only warnings are two third-party
+    joblib deprecation warnings.
+54. Completed: production Keycloak configuration now uses production startup,
+    PostgreSQL-backed state, and Caddy proxy-header settings instead of local
+    development mode. The merged overlay validates; no production instance was
+    started and localhost behavior is unchanged.
+55. Completed: direct internal authorization-adapter tests now prove the API's
+    private gateway check rejects both missing and forged internal credentials
+    with HTTP 401, and accepts only the configured credential. The focused
+    suite passed (7 tests) with no local service or browser-session change.
+56. Completed: claim-mapping tests now confirm malformed AMR or realm-role
+    claim shapes fail safely to ordinary authentication/participant access,
+    while valid OTP/MFA and validated realm roles retain their intended
+    mappings. The rebuilt API is healthy. Full verification passes with 80
+    backend tests, clean Python/npm dependency audits, both frontend builds,
+    and validated local/production configuration.
+57. Completed: isolated approved-model scorer tests now prove server-side
+    mapping of trusted scores into low, challenge, restrict, and revoke risk
+    bands and their authoritative session transitions. These tests use mocks
+    only; they create no model, participant data, browser session, or local
+    database record, and do not claim any model accuracy.
+58. Completed: the full local verification batch passes with 84 backend tests,
+    clean Python/npm dependency audits, both frontend builds, and validated
+    local/production configuration. The only warnings are two third-party
+    joblib Python-3.16 compatibility deprecation warnings.
 
 2026-10-30 runtime note
 ------------------------
@@ -216,20 +413,34 @@ Important local configuration safety note
 - Do not expose .env content in terminal output. When checking configuration,
   report only booleans, service status, or non-sensitive metadata.
 
+Current actionable status (2026-11-05)
+--------------------------------------
+- The zero-cost localhost prototype is complete for its documented local
+  demonstration scope. The participant/admin browser workflows, consent
+  withdrawal, rate limiting and its Redis failure mode, logout, restart
+  persistence, backup/restore drill, gateway deny-side role checks, edge
+  headers, OIDC unknown-state rejection, and production configuration guards
+  have all been exercised or automated.
+- Use `docs/local-demo-guide.md` for the next local demonstration; do not repeat
+  the historical "NEXT" instructions above, because later numbered entries
+  supersede them.
+- A normal behavioral allow decision and automatic risk-triggered MFA must not
+  be manufactured using local synthetic observations. They require approved,
+  non-synthetic study data and an evaluated model.
+- Public deployment remains optional. It requires a real DNS hostname, separate
+  production secrets, a production Keycloak realm, and explicit user authority.
+
 Remaining acceptance work / known gaps
 --------------------------------------
-- Complete real Keycloak admin login, MFA/TOTP enrollment, participant accounts,
-  roles, and step-up authentication validation.
-- Wire the participant UI consent control to the backend consent endpoint and
-  complete the participant enrollment/user journey in the UI.
-- Build the remaining research/admin dashboards, pagination/event views, export
-  workflow, and complete experiment evaluation/reporting (including session-grouped
-  validation and thresholds). Do not claim ML results until real approved study
-  data and protocol are available.
-- Add proportionate security/load/browser tests (for example Playwright) and
-  run them honestly; rate limiting remains unimplemented.
-- Finalize production deployment procedures/TLS/secret management only with actual
-  infrastructure information and user approval.
+- Approved, non-synthetic research data, a study protocol, and model evaluation
+  are required before any normal behavioral allow, model metric, calibration, or
+  automatic risk-triggered MFA claim.
+- Authenticated browser E2E and sustained load/capacity testing remain optional;
+  the completed rate-limit and latency checks are bounded local regression checks,
+  not capacity evidence.
+- A public deployment requires actual DNS, TLS, firewall, secret-management, and
+  Keycloak-realm authority. The production preflight and configuration scripts
+  are prepared but must not be treated as a deployment result.
 - No real participant data has been collected. No physical network-access-control
   hardware or real production network integration has been validated.
 
@@ -255,3 +466,25 @@ Safe commands commonly needed
 Do not run destructive Git commands. Do not delete Docker volumes or project
 files without explicit user instruction; doing so would remove local data and
 Keycloak configuration.
+
+Runtime and training check (2026-11-13, Africa/Lagos)
+-------------------------------------------------------
+- Docker Desktop was started and the local Compose stack was rebuilt/started.
+  PostgreSQL, Redis, Keycloak, and the API reported healthy; Caddy is the only
+  published host port.
+- Aggregate database eligibility check: 14 behavior windows across 3 sessions
+  exist, and all 14 are marked `synthetic=true` local-demo observations. There
+  are zero non-synthetic usable windows and zero model versions. One active
+  consent exists, but no consent record is export eligible. No model training,
+  evaluation, or promotion was run.
+- Local and production-merged Compose configurations and the production Caddy
+  configuration validated. The credential-free Playwright suite passed all six
+  cases: public participant rendering, anonymous admin denial, anonymous
+  protected-resource denial, edge security headers, BFF PKCE initiation, and
+  unknown OIDC-state rejection.
+- The project must not relabel or train on the local-demo windows. Before
+  training, obtain the approved study protocol/consent, collect non-synthetic
+  numeric-only windows in a non-demo research environment from the planned
+  participants and sessions, then use the candidate -> MFA-admin evaluation ->
+  authorized promotion lifecycle. See `docs/ml-methodology.md` and the master
+  implementation prompt for the data-collection and reporting requirements.

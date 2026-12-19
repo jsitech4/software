@@ -1,0 +1,2 @@
+# Phase 09 — Care, analytics and shopping
+Governed by `../CODEX_MASTER_PROMPT.md`. Inputs: wardrobe, wear and plan data. Outputs: care/tailoring queues, wear history, accurate cost-per-wear, capsule builder, budget/shopping/missing-essential recommendations. Modules: feature:care, feature:analytics, feature:shopping. IDs: CARE-01, SHOP-01. Accept: no skipped-plan double count or fabricated pricing. Test: calculations, availability and recommendation tests. Dependency: Phase 6–8. Checkpoint: build/test/matrix.

@@ -1,0 +1,14 @@
+{
+  "realm": "zero-trust-nac-research",
+  "enabled": true,
+  "displayName": "Zero Trust Behavioral NAC Controlled Research",
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "bruteForceProtected": true,
+  "roles": {"realm": [{"name":"participant"},{"name":"researcher"},{"name":"admin"}]},
+  "clients": [{"clientId":"participant-bff","publicClient":true,"standardFlowEnabled":true,"directAccessGrantsEnabled":false,"redirectUris":["http://127.0.0.1:8088/api/v1/auth/callback"],"webOrigins":["http://127.0.0.1:8088"],"attributes":{"pkce.code.challenge.method":"S256"},"protocolMappers":[{"name":"amr","protocol":"openid-connect","protocolMapper":"oidc-amr-mapper","config":{"id.token.claim":"true","access.token.claim":"true"}},{"name":"realm-roles-id-token","protocol":"openid-connect","protocolMapper":"oidc-usermodel-realm-role-mapper","config":{"claim.name":"realm_access.roles","jsonType.label":"String","multivalued":"true","id.token.claim":"true","access.token.claim":"true"}}]}],
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30
+}

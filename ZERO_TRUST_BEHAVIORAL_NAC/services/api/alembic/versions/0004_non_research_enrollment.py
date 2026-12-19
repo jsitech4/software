@@ -15,15 +15,20 @@ depends_on = None
 
 
 def upgrade():
-    op.add_column(
-        "enrollment_runs",
-        sa.Column(
-            "non_research_test",
-            sa.Boolean(),
-            nullable=False,
-            server_default=sa.false(),
-        ),
-    )
+    # 0003 historically created tables from live metadata. A fresh database
+    # built by that revision can already contain this later column; preserve a
+    # safe upgrade path for both historical and explicit schemas.
+    columns = {column["name"] for column in sa.inspect(op.get_bind()).get_columns("enrollment_runs")}
+    if "non_research_test" not in columns:
+        op.add_column(
+            "enrollment_runs",
+            sa.Column(
+                "non_research_test",
+                sa.Boolean(),
+                nullable=False,
+                server_default=sa.false(),
+            ),
+        )
 
 
 def downgrade():

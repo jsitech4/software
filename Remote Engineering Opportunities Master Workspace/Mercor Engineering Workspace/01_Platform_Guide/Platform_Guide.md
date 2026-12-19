@@ -1,0 +1,6 @@
+# Mercor platform guide
+Observed on 2026-12-03: Explore, Home, Referrals, Learn, Earnings, Profile, Notifications and user menu. Home exposes Contracts, Offers, Amendments, Applications, Assessments and Saved. Instant work offer checklist showed Resume and Location complete, Assessment pending. LinkedIn showed verified. One application and two saved items appeared; their names/statuses were not inspected. Do not infer that an assessment is passed from this snapshot.
+
+Typical workflow: Explore/assessment hub → read role and eligibility → prepare outside evaluation → personally complete required assessments → manually submit application where required → monitor offers → review contracts/amendments → onboard → authorized project work → time/earnings tracking. Reusable assessments may unlock future matching; neither completion nor listed maximum rate guarantees a role. Dashboard metadata changes; inspect each fresh session.
+
+For forms, most allow one submission, autosave may fail, and some are timed. Read actual instructions before starting; plan an uninterrupted session. A restricted test is independent, not an ordinary administrative form. Do not display restricted questions, draft answers or screenshots to Codex. Use independent practice before launch.

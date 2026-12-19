@@ -1,0 +1,2 @@
+# Authorized project record — PRJ-___
+Record metadata only: project alias, start date, scope summary if permitted, status, deadline, approved hours, communication channel, policy reference, explicit permitted AI assistance, prohibited data/tool use, next step, outcome. If the rules or permission are unclear, do not inspect client materials or provide task-specific assistance; ask the project lead. Time entries must reflect actual eligible work only. Never bypass monitoring or fabricate activity. Keep protected deliverables in the approved project environment, not here.

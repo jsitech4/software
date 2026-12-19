@@ -10,4 +10,9 @@ services/ml-worker/artifacts/
 *.sqlite3
 *.db
 CODEX_FULL_BUILD_PROMPT_ZERO_TRUST_BEHAVIORAL_NAC.md
+backup.sql
+tmp/restore-drill.sql
+research/runtime/.env
+sandbox/runtime/
+research/runtime/
 

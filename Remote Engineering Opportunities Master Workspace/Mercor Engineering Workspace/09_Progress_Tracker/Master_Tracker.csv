@@ -1,0 +1,7 @@
+﻿Record_ID,Category,Title,Status,Last_verified,Next_action,Deadline,Evidence_or_record
+M-001,Profile,Resume and location,Displayed complete,2026-12-03,Verify current profile if needed,,Dashboard snapshot
+M-002,Application,Existing application (title unverified),1 displayed,2026-12-03,Inspect Applications tab,,Dashboard snapshot
+M-003,Saved,Saved opportunities,2 displayed,2026-12-03,Inspect Saved tab,,Dashboard snapshot
+ASM-014,Form,General Assessment,In progress,2026-12-03,"Prepare independently, then resume manually",,04_Assessments/Assessment_Tracker.csv
+ASM-010,Form,Audio Media Assessment,In progress,2026-12-03,Check fit and rules before resuming,,04_Assessments/Assessment_Tracker.csv
+ASM-001,Interview,Domain Expert Interview,Not completed,2026-12-03,Prepare and mock outside official interview,,04_Assessments/Assessment_Tracker.csv

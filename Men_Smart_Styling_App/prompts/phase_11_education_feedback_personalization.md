@@ -1,0 +1,2 @@
+# Phase 11 — Guides, feedback and personalization
+Governed by `../CODEX_MASTER_PROMPT.md`. Inputs: style rules and usage data. Outputs: original/licensed guides, feedback, local preference ranking, reset/explanations and controls. Modules: feature:education, feature:preferences. IDs: EDU-01. Accept: hard rules never learned away; no third-party training without opt-in. Test: rank/reset/explanation tests. Dependency: Phase 5/9. Checkpoint: build/test/matrix.

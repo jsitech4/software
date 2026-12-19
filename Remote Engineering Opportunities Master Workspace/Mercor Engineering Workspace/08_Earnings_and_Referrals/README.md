@@ -1,0 +1,2 @@
+# Earnings and referrals
+Record only non-sensitive totals and statuses. Hourly gross = approved billable hours × contracted rate; task-based gross = accepted payable units × agreed unit rate. Currency conversion needs current sourced FX and may differ from actual received amount. Do not assume Nigeria eligibility or payment method; consult current Payment Countries and Setup payments documentation. Never enter financial credentials into Codex. Referrals are conditional, not guaranteed; verify current terms and avoid spam. Do not initiate transactions.

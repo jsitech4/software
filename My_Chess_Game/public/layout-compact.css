@@ -1,0 +1,45 @@
+.play {
+  display: flex;
+  flex-direction: column;
+}
+
+#board {
+  border-radius: 0;
+}
+
+.sq {
+  border-radius: 0;
+}
+
+.player-bottom {
+  gap: 10px;
+}
+
+.board-review {
+  flex: 1;
+  margin: 0;
+  padding: 0 !important;
+  border: 0;
+}
+
+.board-review .icon-button {
+  min-width: 32px;
+  padding: 2px 7px !important;
+  font-size: 21px !important;
+}
+
+@media (max-width: 620px) {
+  .player-bottom {
+    gap: 4px;
+  }
+
+  .board-review {
+    gap: 2px;
+  }
+
+  .board-review .icon-button {
+    min-width: 28px;
+    padding: 2px 4px !important;
+    font-size: 19px !important;
+  }
+}

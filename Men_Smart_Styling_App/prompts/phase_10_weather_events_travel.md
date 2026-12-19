@@ -1,0 +1,2 @@
+# Phase 10 — Weather, events and travel
+Governed by `../CODEX_MASTER_PROMPT.md`. Inputs: planner/rules/repositories. Outputs: manual and cached weather, opt-in adapter, event dress codes/calendar adapter and packing planner. Modules: feature:integrations, feature:planner. IDs: WX-01. Accept: offline fallback labels stale data; no invasive permission. Test: cache/event/packing tests. Dependency: Phase 5/8/9. Checkpoint: build/test/matrix.

@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>V3.1 Net earnings calculator</title><style>
+body{font:16px system-ui,sans-serif;background:#f4f6f8;color:#172334;margin:0}main{max-width:650px;margin:24px auto;padding:24px;background:white;border:1px solid #cbd5e1;border-radius:12px}h1{font-size:1.55rem;margin:0 0 8px}p{line-height:1.5}label{display:block;font-weight:600;margin:14px 0 4px}input,select{box-sizing:border-box;width:100%;padding:9px;border:1px solid #9ca3af;border-radius:5px;font:inherit}button{padding:10px 16px;background:#183953;color:white;border:0;border-radius:6px;font:inherit;margin-top:18px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eef2f6;padding:14px;line-height:1.5;font:inherit}small{color:#475569}a{color:#183953}</style></head><body><main><h1>Net earnings calculator</h1><p>Offline, manual estimate or reconciliation. One currency per calculation. No data is stored or sent. Enter zero only when confirmed or explicitly assumed. Blank fee/tax fields mean unknown.</p><form id="calc">
+<label for="currency">Currency</label><input id="currency" required pattern="[A-Za-z]{3}" placeholder="USD or NGN" maxlength="3">
+<label for="status">Basis</label><select id="status"><option>Estimate / scenario</option><option>Approved (not necessarily paid)</option><option>Paid / reconciled</option></select>
+<label for="unit">Pay unit</label><select id="unit"><option>Hours</option><option>Accepted tasks</option><option>Fixed milestones</option></select>
+<label for="units">Number of units</label><input id="units" type="number" min="0" step="any" required>
+<label for="rate">Gross amount per unit</label><input id="rate" type="number" min="0" step="any" required>
+<label for="pct">Platform fee (%)</label><input id="pct" type="number" min="0" max="100" step="any" placeholder="Unknown if blank">
+<label for="other">Other fees / costs in same currency</label><input id="other" type="number" min="0" step="any" placeholder="Unknown if blank">
+<label for="tax">Tax amount in same currency</label><input id="tax" type="number" min="0" step="any" placeholder="Unknown if blank">
+<label for="hours">Total time including unpaid preparation/admin (hours)</label><input id="hours" type="number" min="0" step="any" placeholder="Optional; effective rate needs positive hours">
+<button type="submit">Calculate</button> <button type="reset">Reset</button></form><pre id="result" aria-live="polite">Enter figures above.</pre><small>Do not subtract fees twice from a net payment. Results are not tax advice or guaranteed payouts. Save confirmed records manually if needed.</small><p><a href="EARNINGS_GUIDE.md">Calculation guide (Markdown)</a></p></main><script>
+function calculate(u,r,p,o,t,h){
+ if(!Number.isFinite(u)||!Number.isFinite(r)||u<0||r<0||[p,o,t,h].some(x=>x!==null&&(!Number.isFinite(x)||x<0))||(p!==null&&p>100)) throw new Error('Invalid figures');
+ const gross=u*r, fee=p===null?null:gross*p/100;
+ const before=fee===null||o===null?null:gross-fee-o;
+ const after=before===null||t===null?null:before-t;
+ const effective=after!==null&&h!==null&&h>0?after/h:null;
+ if([gross,fee,before,after,effective].some(x=>x!==null&&!Number.isFinite(x)))throw new Error('Figures exceed calculator range');
+ return {gross,fee,before,after,effective};
+}
+const form=document.getElementById('calc'), output=document.getElementById('result');
+const number=id=>{let v=document.getElementById(id).value;return v.trim()===''?null:Number(v);};
+form.addEventListener('submit',e=>{e.preventDefault();try{
+const c=document.getElementById('currency').value.toUpperCase(),s=document.getElementById('status').value, unit=document.getElementById('unit').value;
+const a=calculate(number('units'),number('rate'),number('pct'),number('other'),number('tax'),number('hours'));
+const fmt=v=>v===null?'Unknown / incomplete':c+' '+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+output.textContent=[s+' | '+unit,'Gross: '+fmt(a.gross),'Platform fee: '+fmt(a.fee),'Net before tax: '+fmt(a.before),'Net after entered tax: '+fmt(a.after),'Effective net/hour: '+fmt(a.effective),'Inputs are user-provided; no payout verified.'].join('\n');
+}catch(err){output.textContent=err.message;}});form.addEventListener('reset',()=>{output.textContent='Enter figures above.';});
+</script></body></html>

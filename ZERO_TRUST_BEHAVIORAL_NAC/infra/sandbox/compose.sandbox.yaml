@@ -1,0 +1,11 @@
+services:
+  caddy:
+    ports: !override
+      - "127.0.0.1:8089:80"
+  keycloak:
+    environment:
+      KC_HOSTNAME: http://127.0.0.1:8089/idp
+  api:
+    environment:
+      PUBLIC_ORIGIN: http://127.0.0.1:8089
+      KEYCLOAK_PUBLIC_URL: http://127.0.0.1:8089/idp

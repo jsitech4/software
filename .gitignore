@@ -1,0 +1,9 @@
+# Generated build output, local tool state, and temporary exports
+**/dist/
+**/build/
+**/.kotlin/
+**/.tmp-docx-runtime/
+**/test-results/
+**/*.zip
+**/tmp/*.err
+**/tmp/*.out

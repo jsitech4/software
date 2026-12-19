@@ -1,0 +1,12 @@
+# micro1 — durable platform state (manual milestone record)
+Canonical binding: micro1
+Official entry: https://www.micro1.ai/experts
+Account / registration status: Registered — user confirmed at intake; current standing unverified
+Profile status: not yet verified
+Nigeria role eligibility and source/date: unknown; check current official rules
+Payout feasibility and source/date: unknown
+Current AI/assessment/work permissions and source/date: unknown; stricter local rules apply
+Last verified date/time and evidence: not yet recorded
+Active activity ID: not yet recorded
+Milestone history: none recorded in this file; consult existing trackers before inferring status
+No credentials, ID documents, financial identifiers, actual assessment content or confidential data.

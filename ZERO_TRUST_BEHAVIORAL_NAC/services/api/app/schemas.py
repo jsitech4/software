@@ -89,6 +89,11 @@ class ModelTrainIn(BaseModel):
     model_type: Literal["isolation_forest", "one_class_svm", "robust_distance"]
 
 
+class ModelEvaluateIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    split_seed: int = Field(default=42, ge=0, le=2_147_483_647)
+
+
 class ModelPromoteIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     challenge_threshold: float = Field(ge=-1_000_000, le=1_000_000)
@@ -104,3 +109,8 @@ class ModelPromoteIn(BaseModel):
         if restrict is not None and challenge is not None and not challenge < restrict < value:
             raise ValueError("thresholds must be strictly increasing")
         return value
+
+
+class ExportRequestIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    export_kind: Literal["research_manifest"]

@@ -1,0 +1,2 @@
+# Phase 13 — Vision and advanced integrations
+Governed by `../CODEX_MASTER_PROMPT.md`. Inputs: camera/media and privacy controls. Outputs: maintained licensed on-device classification only if feasible, confidence/corrections/deletion, and explicit manual/cloud fallback. Modules: feature:camera/vision. IDs: VIS-01. Accept: no heuristic called AI; consent and uncertainty visible. Test: classifier adapter and device/manual tests. Dependency: Phase 6/12. Checkpoint: build/test/matrix.

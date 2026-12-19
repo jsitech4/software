@@ -1,0 +1,2 @@
+# Phase 01 — Audit and foundation
+Governed by `../CODEX_MASTER_PROMPT.md`. Inputs: repository, SDK/JDK and master requirements. Outputs: buildable Compose project, architecture/docs, traceability, initial local vertical slice. Modules: app/core foundation. IDs: FND-01, RULE-01, PLAN-01, REM-01. Accept: no unrelated overwrite; catalogue→validation→save→schedule→reminder works locally. Test: assemble, unit tests, lint. Dependency: none. Checkpoint: update progress/matrix and retain command evidence.

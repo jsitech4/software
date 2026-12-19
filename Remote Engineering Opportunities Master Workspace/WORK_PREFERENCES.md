@@ -1,0 +1,7 @@
+# Work preferences — user confirmed
+- Weekly availability: flexible depending on available work. No fixed 20-hour cap or commitment. Working days/hours: any available time, fully flexible. Confirm actual remaining capacity for each deadline, role or contract and account for regular employment, rest and other commitments.
+- All paid opportunity categories matching capabilities; not limited to engineering. Include software, technical writing, AI evaluation, permitted data work, teaching, consulting and general microtasks where suitable and lawful.
+- All contract types subject to availability and suitability: one-off, project, short/long-term, recurring freelance, part-time and full-time remote. Full-time suitability requires checking actual obligations, schedule, employer terms and conflicts before acceptance.
+- Unpaid qualification assessments acceptable only if likely benefit justifies time. Estimate opportunity cost, qualification likelihood if evidence exists, payout eligibility and duration. No AI help in restricted assessments; prepare outside evaluation.
+- Learning: recommend opportunities requiring minor additional learning. Deprioritize substantial retraining; never claim unlearned skills. Confirm realistic preparation time.
+- Location: Nigeria; timezone WAT (UTC+1). Confirm role-specific eligibility, work authorization and location requirements; never misrepresent geography.

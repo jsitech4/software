@@ -42,6 +42,8 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://ztbnac:ztbnac@postgres:5432/ztbnac}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      BEHAVIOR_WINDOW_RATE_LIMIT: ${BEHAVIOR_WINDOW_RATE_LIMIT:-6}
+      BEHAVIOR_WINDOW_RATE_WINDOW_SECONDS: ${BEHAVIOR_WINDOW_RATE_WINDOW_SECONDS:-60}
       INTERNAL_AUTHZ_TOKEN: ${INTERNAL_AUTHZ_TOKEN:?set INTERNAL_AUTHZ_TOKEN in .env}
       SESSION_SIGNING_SECRET: ${SESSION_SIGNING_SECRET:?set SESSION_SIGNING_SECRET in .env}
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost}
@@ -49,6 +51,7 @@ services:
       KEYCLOAK_PUBLIC_URL: ${KEYCLOAK_PUBLIC_URL:-http://localhost/idp}
       KEYCLOAK_REALM: ${KEYCLOAK_REALM:-zero-trust-nac}
       KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-participant-bff}
+      OIDC_ATTEMPT_MINUTES: ${OIDC_ATTEMPT_MINUTES:-10}
       LOCAL_DEMO_MODE: ${LOCAL_DEMO_MODE:-true}
     depends_on:
       postgres: {condition: service_healthy}

@@ -74,6 +74,32 @@ def decide_policy(i: PolicyInput) -> PolicyDecision:
     return PolicyDecision(True, "allow", "least_privilege_authorized")
 
 
+def state_after_risk(
+    current_state: str, risk_band: str, enrolled: bool
+) -> SessionState:
+    """Map fresh server-side risk evidence to an explicit session state.
+
+    A revoked or expired session is terminal. Missing evidence remains distinct
+    from a normal low-risk session, and only enrolled low-risk sessions become
+    eligible for ordinary protected-resource policy evaluation.
+    """
+    if current_state in {SessionState.REVOKED, SessionState.EXPIRED}:
+        return SessionState(current_state)
+    if risk_band == RiskBand.REVOKE:
+        return SessionState.REVOKED
+    if risk_band == RiskBand.RESTRICT:
+        return SessionState.RESTRICTED
+    if risk_band == RiskBand.CHALLENGE:
+        return SessionState.CHALLENGE_REQUIRED
+    if risk_band == RiskBand.INSUFFICIENT_EVIDENCE:
+        return SessionState.OBSERVATION_INSUFFICIENT
+    return (
+        SessionState.ENROLLED_ALLOWED
+        if enrolled
+        else SessionState.AUTHENTICATED_UNENROLLED
+    )
+
+
 def smooth_risk(previous: float | None, evidence: float, quality: float) -> float:
     """Quality-weighted EMA. Missing evidence is handled by policy, not made low risk."""
     if quality <= 0:

@@ -1,0 +1,2 @@
+# Phase 06 — Wardrobe and photographs
+Governed by `../CODEX_MASTER_PROMPT.md`. Inputs: local data/media interfaces and rule engine. Outputs: robust CRUD, Photo Picker/camera, crop/rotate, manual metadata correction, duplicate confirmation, measurements and availability/care states. Modules: feature:wardrobe, feature:camera. IDs: WARD-01. Accept: offline private media survives URI expiry/process death; no claimed AI without model. Test: repository/media/UI tests and manual device protocol. Dependency: Phase 3/5. Checkpoint: build/test/matrix.

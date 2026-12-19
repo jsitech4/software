@@ -1,0 +1,2 @@
+# Phase 15 — Release and handover
+Governed by `../CODEX_MASTER_PROMPT.md`. Inputs: passing QA and release checklist. Outputs: debug APK checksum, unsigned/signed AAB path as applicable, setup/user/developer docs, dependency/license/privacy and blocker report. Modules: release. IDs: REL-01. Accept: artifacts are inspected before claim; signing secrets are never committed. Test: final clean build and installation procedure. Dependency: Phase 14. Checkpoint: final report/matrix/phase complete.

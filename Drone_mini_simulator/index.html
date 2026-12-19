@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#081423">
+  <meta name="description" content="Drone Mini interactive ground-control station.">
+  <title>Drone Mini — Flight Control</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="icon-defs" aria-hidden="true">
+    <symbol id="i-plane" viewBox="0 0 24 24">
+      <path d="M12 3 3.5 20l8.5-4 8.5 4L12 3Z" />
+    </symbol>
+    <symbol id="i-home" viewBox="0 0 24 24">
+      <path d="m3 10 9-7 9 7v11h-7v-7H10v7H3V10Z" />
+    </symbol>
+    <symbol id="i-map" viewBox="0 0 24 24">
+      <path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6ZM9 3v15M15 6v15" />
+    </symbol>
+    <symbol id="i-gamepad" viewBox="0 0 24 24">
+      <path
+        d="M6 9h12a4 4 0 0 1 3.9 3.1l.9 4a3 3 0 0 1-4.5 3.3L15 17H9l-3.3 2.4a3 3 0 0 1-4.5-3.3l.9-4A4 4 0 0 1 6 9ZM7 11v6M4 14h6M16 13h.01M19 15h.01" />
+    </symbol>
+    <symbol id="i-video" viewBox="0 0 24 24">
+      <rect x="2" y="4" width="20" height="16" rx="3" />
+      <path d="m10 9 6 3-6 3V9Z" />
+    </symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24">
+      <path
+        d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.5-2-3.5-2.4 1a8 8 0 0 0-2.6-1.5L14 2h-4l-.4 3A8 8 0 0 0 7 6.5l-2.4-1-2 3.5 2 1.5a7.6 7.6 0 0 0 0 3l-2 1.5 2 3.5 2.4-1a8 8 0 0 0 2.6 1.5l.4 3h4l.4-3a8 8 0 0 0 2.6-1.5l2.4 1 2-3.5-2-1.5Z" />
+      <circle cx="12" cy="12" r="3.2" />
+    </symbol>
+    <symbol id="i-wifi" viewBox="0 0 24 24">
+      <path d="M2 8a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0" />
+      <circle cx="12" cy="20" r="1" fill="currentColor" stroke="none" />
+    </symbol>
+    <symbol id="i-battery" viewBox="0 0 24 24">
+      <rect x="2" y="6" width="19" height="13" rx="2" />
+      <path d="M21 11h2" />
+    </symbol>
+    <symbol id="i-satellite" viewBox="0 0 24 24">
+      <path d="m4 4 5 5m6 6 5 5M8 14l6-6 4 4-6 6-4-4ZM2 10l4-4 4 4-4 4-4-4ZM14 2l4-2 4 4-4 4-4-4ZM9 18a7 7 0 0 0 7-7" />
+    </symbol>
+    <symbol id="i-signal" viewBox="0 0 24 24">
+      <path d="M3 21v-4m5 4v-8m5 8V9m5 12V5m4 16V2" />
+    </symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24">
+      <path d="M5 12h14m-6-6 6 6-6 6" />
+    </symbol>
+    <symbol id="i-target" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8" />
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 1v4m0 14v4M1 12h4m14 0h4" />
+    </symbol>
+    <symbol id="i-up" viewBox="0 0 24 24">
+      <path d="m5 14 7-7 7 7M12 7v14" />
+    </symbol>
+    <symbol id="i-down" viewBox="0 0 24 24">
+      <path d="m5 10 7 7 7-7M12 3v14" />
+    </symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24">
+      <path d="M8 4v16M16 4v16" />
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24">
+      <path d="m7 4 13 8-13 8V4Z" />
+    </symbol>
+    <symbol id="i-rtl" viewBox="0 0 24 24">
+      <path d="m3 10 9-7 9 7v11h-7v-7h-4v7H3V10ZM21 6h-4" />
+    </symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24">
+      <rect x="4" y="10" width="16" height="11" rx="2" />
+      <path d="M7 10V7a5 5 0 0 1 10 0v3" />
+    </symbol>
+    <symbol id="i-unlock" viewBox="0 0 24 24">
+      <rect x="4" y="10" width="16" height="11" rx="2" />
+      <path d="M7 10V7a5 5 0 0 1 9.2-2.8" />
+    </symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24">
+      <path d="M4 7h4l2-3h4l2 3h4v13H4V7Z" />
+      <circle cx="12" cy="13" r="4" />
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24">
+      <path d="M12 4v16M4 12h16" />
+    </symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24">
+      <path d="M4 12h16" />
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="m4 12 5 5L20 6" />
+    </symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24">
+      <path d="m12 2 9 4v6c0 6-4 9-9 11-5-2-9-5-9-11V6l9-4Z" />
+      <path d="m8 12 3 3 5-6" />
+    </symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24">
+      <path d="M12 3 1.5 21h21L12 3Z" />
+      <path d="M12 9v5m0 3h.01" />
+    </symbol>
+    <symbol id="i-list" viewBox="0 0 24 24">
+      <path d="M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01" />
+    </symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24">
+      <path d="M20 7V3l-3 3a9 9 0 1 0 3 6M20 3h-7" />
+    </symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="10" />
+      <path d="m15.5 8.5-3 7-4 1.5 3-7 4-1.5Z" />
+    </symbol>
+    <symbol id="i-info" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 11v6m0-10h.01" />
+    </symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2" />
+    </symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24">
+      <path d="M4 4v16M12 4v16M20 4v16M1 9h6m2 6h6m2-7h6" />
+    </symbol>
+    <symbol id="i-maximize" viewBox="0 0 24 24">
+      <path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5" />
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24">
+      <path d="M3 6h18M8 6V3h8v3m3 0-1 15H6L5 6m5 4v7m4-7v7" />
+    </symbol>
+    <symbol id="i-save" viewBox="0 0 24 24">
+      <path d="M4 3h13l3 3v15H4V3Zm3 0v7h10V3M7 21v-8h10v8" />
+    </symbol>
+  </svg>
+  <div class="desktop-note" aria-hidden="true">
+    <div class="desktop-brand"><span class="mark">✦</span> DRONE MINI <span class="desktop-sub">/ INTERACTIVE
+        PROTOTYPE</span></div>
+    <p>Open this page in your mobile simulator, or interact with the phone preview here. No hardware connection is
+      required.</p>
+    <div class="preview-points"><span>✓ Touch controls</span><span>✓ Mission map</span><span>✓ Camera demo</span><span>✓
+        Settings</span></div>
+    <div class="desktop-help">Tip: Use Chrome DevTools → Toggle device toolbar, or your mobile simulator extension.
+    </div>
+  </div>
+  <div class="phone-shell">
+    <main class="app" id="app">
+      <div class="osbar"><span id="time">10:24</span><span class="os-icons">● <svg class="icon small">
+            <use href="#i-wifi" />
+          </svg> AIR <span id="osBattery">92%</span></span></div>
+      <header class="topbar">
+        <div class="brand-logo"><svg class="icon">
+            <use href="#i-plane" />
+          </svg></div>
+        <div class="brand-copy"><strong>Drone Mini</strong><small>GROUND CONTROL STATION</small></div>
+        <button class="icon-btn" data-nav="settings" aria-label="Open settings"><svg class="icon">
+            <use href="#i-settings" />
+          </svg></button>
+      </header>
+      <div class="safety-strip"><span class="demo-dot"></span> FLIGHT SYSTEM <span class="safety-separator">/</span>
+        AIRCRAFT LINK READY</div>
+      <div class="linkbar">
+        <div><span class="pulse" id="linkLed"></span><b id="linkState">Offline</b><small id="flightState">Drone Mini-001
+            · Standby</small></div>
+        <div class="link-right"><span class="chip" id="modeChip">GUIDED</span><span class="chip chip-muted"
+            id="armedChip">DISARMED</span></div>
+      </div>
+      <div class="top-metrics">
+        <div><svg class="icon">
+            <use href="#i-battery" />
+          </svg><span id="topBattery">92%</span></div>
+        <div><svg class="icon">
+            <use href="#i-satellite" />
+          </svg><span id="topGps">12 sats</span></div>
+        <div><svg class="icon">
+            <use href="#i-signal" />
+          </svg><span id="topSignal">-68 dBm</span></div>
+        <div><svg class="icon">
+            <use href="#i-compass" />
+          </svg><span id="topAlt">0.0 m</span></div>
+      </div>
+      <div class="app-content" id="scrollArea">
+        <section class="screen active" id="screen-home" aria-label="Dashboard">
+          <div class="section-header">
+            <div><span class="eyebrow">FLIGHT OVERVIEW</span>
+              <h1>Good to go<span class="blue-dot">.</span></h1>
+            </div><span class="outlined-pill">DM–001</span>
+          </div>
+          <div class="hero-state">
+            <div class="hero-top"><span class="eyebrow">AIRCRAFT STATUS</span><span id="heroTag"
+                class="status-tag">OFFLINE</span></div>
+            <div class="hero-middle">
+              <div>
+                <h2 id="heroState">Not connected</h2>
+                <p id="heroDescription">Connect to establish the flight link.</p>
+              </div>
+              <div class="hero-aircraft"><svg viewBox="0 0 120 100" fill="none" aria-hidden="true">
+                  <path d="M60 35 44 49l16 15 16-15-16-14ZM26 19l19 22m49-22L75 41M26 81l19-22m49 22L75 59"
+                    stroke="#95B7E4" stroke-width="7" stroke-linecap="round" />
+                  <circle cx="23" cy="17" r="14" stroke="#5A91E0" stroke-width="5" />
+                  <circle cx="97" cy="17" r="14" stroke="#5A91E0" stroke-width="5" />
+                  <circle cx="23" cy="83" r="14" stroke="#5A91E0" stroke-width="5" />
+                  <circle cx="97" cy="83" r="14" stroke="#5A91E0" stroke-width="5" />
+                  <path d="m60 35 7 19-7-3-7 3 7-19Z" fill="#F2F7FF" />
+                </svg></div>
+            </div><button class="btn btn-primary full" id="connectBtn">Connect aircraft <svg class="icon">
+                <use href="#i-arrow" />
+              </svg></button>
+          </div>
+          <div class="section-label">Live telemetry <span>LIVE</span></div>
+          <div class="stat-grid">
+            <div class="stat-card"><span><svg class="icon">
+                  <use href="#i-battery" />
+                </svg> Battery</span><strong id="batteryValue">92<span>%</span></strong>
+              <div class="mini-progress"><i id="batteryBar" style="width:92%"></i></div><small id="batteryVoltage">15.8
+                V · 4S LiPo (demo)</small>
+            </div>
+            <div class="stat-card"><span><svg class="icon">
+                  <use href="#i-up" />
+                </svg> Altitude</span><strong id="altValue">0.0<span>m</span></strong>
+              <div class="stat-sub">Relative to home</div>
+            </div>
+            <div class="stat-card"><span><svg class="icon">
+                  <use href="#i-signal" />
+                </svg> Radio link</span><strong id="signalValue">-68<span>dBm</span></strong>
+              <div class="stat-sub" id="signalHint">Strong</div>
+            </div>
+            <div class="stat-card"><span><svg class="icon">
+                  <use href="#i-compass" />
+                </svg> Ground speed</span><strong id="speedValue">0.0<span>m/s</span></strong>
+              <div class="stat-sub" id="distanceHint">Distance 0 m</div>
+            </div>
+          </div>
+          <div class="section-label">Navigation <button class="link-text" data-nav="map">Open map <svg class="icon">
+                <use href="#i-arrow" />
+              </svg></button></div>
+          <button class="map-preview" data-nav="map" aria-label="Open interactive mission map">
+            <div id="homeMap" class="map-mount"></div><span class="map-preview-label"><svg class="icon">
+                <use href="#i-map" />
+              </svg> TEST AREA · DEMO MAP</span><span class="map-open-icon"><svg class="icon">
+                <use href="#i-arrow" />
+              </svg></span>
+          </button>
+          <div class="section-label">Quick actions</div>
+          <div class="action-grid"><button class="action-button" id="homeArm"><svg class="icon">
+                <use href="#i-unlock" />
+              </svg><span>Arm</span></button><button class="action-button" id="homeTakeoff"><svg class="icon">
+                <use href="#i-up" />
+              </svg><span>Takeoff</span></button><button class="action-button" id="homeHold"><svg class="icon">
+                <use href="#i-pause" />
+              </svg><span>Hold</span></button><button class="action-button" id="homeRtl"><svg class="icon">
+                <use href="#i-rtl" />
+              </svg><span>Return</span></button></div>
+          <div class="section-label">Recent events <span>SESSION</span></div>
+          <div class="event-list" id="eventList"></div>
+        </section>
+        <section class="screen" id="screen-control" aria-label="Flight control">
+          <div class="section-header">
+            <div><span class="eyebrow">FLIGHT CONTROL</span>
+              <h1>Flight controller<span class="blue-dot">.</span></h1>
+            </div><button id="landscapeConnect" class="controller-connect" type="button">Connect</button><button
+              id="feedMapToggle" class="controller-toggle" type="button">Map</button><span class="outlined-pill" hidden
+              style="display:none!important" aria-hidden="true">MODE
+              2</span>
+          </div>
+          <div class="controller-bottom-tools" aria-label="Capture and settings controls">
+            <div class="media-actions"><button id="mediaSnap" class="media-action media-snap" type="button"
+                aria-label="Take a snapshot" title="Snap active view"><svg class="icon">
+                  <use href="#i-camera" />
+                </svg></button><button id="mediaRecord" class="media-action media-record" type="button"
+                aria-label="Start recording" title="Record active view"><span
+                  class="media-record-dot"></span></button><button id="mediaLibraryButton" class="media-action"
+                type="button" aria-label="Open media library" title="Media library"><svg class="icon">
+                  <use href="#i-video" />
+                </svg></button></div><button id="controllerSettings" class="controller-settings" type="button"
+              aria-label="Open settings"><svg class="icon">
+                <use href="#i-settings" />
+              </svg></button>
+          </div>
+          <div class="card control-mode" hidden style="display:none!important" aria-hidden="true">
+            <div>
+              <div class="eyebrow">CURRENT FLIGHT MODE</div><strong
+                id="controlModeTitle">GUIDED</strong><small>Simulation inputs only — not connected to hardware</small>
+            </div><select id="flightModeSelect" aria-label="Flight mode">
+              <option value="GUIDED">GUIDED</option>
+              <option value="LOITER">LOITER</option>
+              <option value="ALT HOLD">ALT HOLD</option>
+              <option value="STABILIZE">STABILIZE</option>
+              <option value="AUTO">AUTO</option>
+            </select>
+          </div>
+          <div class="readout-row">
+            <div>ALTITUDE <strong id="controlAlt">0.0 <small>m</small></strong></div>
+            <div>SPEED <strong id="controlSpeed">0.0 <small>m/s</small></strong></div>
+            <div>HEADING <strong id="controlHeading">045 <small>°</small></strong></div>
+            <div>BATTERY <strong id="controlBattery">92 <small>%</small></strong></div>
+            <div>RADIO LINK <strong id="controlRadio">-68 <small>dBm</small></strong></div>
+          </div>
+          <div class="section-label">Flight commands</div>
+          <div class="command-grid"><button class="command-button" id="controlArm"><svg class="icon">
+                <use href="#i-lock" />
+              </svg><span>Arm</span></button><button class="command-button green" id="controlTakeoff"><svg class="icon">
+                <use href="#i-up" />
+              </svg><span>Takeoff</span></button><span id="controlHold" hidden
+              aria-hidden="true"><span></span></span><button class="command-button" id="controlRtl"><svg class="icon">
+                <use href="#i-rtl" />
+              </svg><span>RTL</span></button><button class="command-button" id="controlLand"><svg class="icon">
+                <use href="#i-down" />
+              </svg><span>Land</span></button><button class="command-button emergency-command" id="emergencyBtn"><svg
+                class="icon">
+                <use href="#i-alert" />
+              </svg><span>Stop</span></button></div>
+          <div class="control-head">
+            <div>
+              <div class="section-label compact">Flight sticks</div><small>Touch and drag to command the
+                aircraft</small>
+            </div><label class="toggle-label">Enable <input type="checkbox" id="sticksEnabled"><span
+                class="switch"></span></label>
+          </div>
+          <div class="sticks-card">
+            <div class="stick-wrap">
+              <div class="stick-zone" id="stickLeft" data-stick="left">
+                <div class="stick-guide horiz"></div>
+                <div class="stick-guide vert"></div><span class="stick-top">↑</span><span
+                  class="stick-bottom">↓</span><span class="stick-side left">←</span><span
+                  class="stick-side right">→</span>
+                <div class="stick-knob"></div>
+              </div><strong>Throttle / Yaw</strong><small id="leftStickValue">X 0.00 · Y 0.00</small>
+            </div>
+            <div class="stick-wrap">
+              <div class="stick-zone" id="stickRight" data-stick="right">
+                <div class="stick-guide horiz"></div>
+                <div class="stick-guide vert"></div><span class="stick-top">↑</span><span
+                  class="stick-bottom">↓</span><span class="stick-side left">←</span><span
+                  class="stick-side right">→</span>
+                <div class="stick-knob"></div>
+              </div><strong>Pitch / Roll</strong><small id="rightStickValue">X 0.00 · Y 0.00</small>
+            </div>
+          </div>
+          <div class="control-feedback"><span id="stickHint">Enable sticks to operate flight controls.</span><span
+              class="pill-mini">ACTIVE</span></div>
+        </section>
+        <section class="screen" id="screen-map" aria-label="Mission map">
+          <div class="section-header">
+            <div><span class="eyebrow">GPS NAVIGATION</span>
+              <h1>Mission map<span class="blue-dot">.</span></h1>
+            </div><span class="outlined-pill">LOCAL AREA</span>
+          </div>
+          <div class="map-toolbar"><span><span class="pulse on"></span> <b>Flight track</b> <small id="mapDistance">0 m
+                from home</small></span><button class="mini-btn" id="centerMap"><svg class="icon">
+                <use href="#i-target" />
+              </svg> Center</button></div>
+          <div class="mission-map" id="mapPanel">
+            <div id="mainMap" class="map-mount"></div>
+            <div class="map-upper"><span class="floating-badge"><svg class="icon">
+                  <use href="#i-plane" />
+                </svg> DM-001</span><span class="floating-badge subtle">FICTIONAL TEST MAP</span></div>
+            <div class="map-tools"><button id="zoomIn" aria-label="Zoom in"><svg class="icon">
+                  <use href="#i-plus" />
+                </svg></button><button id="zoomOut" aria-label="Zoom out"><svg class="icon">
+                  <use href="#i-minus" />
+                </svg></button></div>
+            <div class="map-coords" id="mapCoords">Local coordinates · GPS position</div>
+          </div>
+          <div class="map-status">
+            <div><small>WAYPOINTS</small><b id="waypointCount">4</b></div>
+            <div><small>ALTITUDE</small><b id="mapAlt">0.0 m</b></div>
+            <div><small>MISSION</small><b id="missionState">Ready</b></div>
+            <div><small>GPS FIX</small><b id="mapGps">12 sats</b></div>
+          </div>
+          <div class="section-label">Mission planning</div>
+          <div class="mission-actions"><button class="btn btn-secondary" id="addWaypoint"><svg class="icon">
+                <use href="#i-plus" />
+              </svg> Add waypoint</button><button class="btn btn-secondary" id="undoWaypoint"><svg class="icon">
+                <use href="#i-refresh" />
+              </svg> Undo</button><button class="btn btn-primary" id="startMission"><svg class="icon">
+                <use href="#i-play" />
+              </svg> Start mission</button></div>
+          <div class="mission-actions secondary-actions"><button class="text-button" id="pauseMission"><svg
+                class="icon">
+                <use href="#i-pause" />
+              </svg> Pause route</button><button class="text-button" id="clearMission"><svg class="icon">
+                <use href="#i-trash" />
+              </svg> Clear waypoints</button></div>
+          <div class="instruction" id="mapInstruction"><svg class="icon">
+              <use href="#i-info" />
+            </svg> Tap “Add waypoint”, then tap the map to place a new waypoint. Drag the map to pan.</div>
+          <div class="waypoints-list" id="waypointsList"></div>
+        </section>
+        <section class="screen" id="screen-video" aria-label="Live camera feed">
+          <div class="section-header">
+            <div><span class="eyebrow">CAMERA & MEDIA</span>
+              <h1>Live preview<span class="blue-dot">.</span></h1>
+            </div><span class="outlined-pill">LIVE FEED</span>
+          </div>
+          <div class="video-summary"><span class="pulse on"></span> CAMERA SIMULATION <span id="videoRes">720p ·
+              Demo</span></div>
+          <div class="video-container" id="videoFrame">
+            <div class="fake-video" id="fakeVideo">
+              <div class="video-terrain" id="videoTerrain"></div>
+              <div class="video-shade"></div>
+              <div class="video-scanline"></div>
+              <div class="video-horizon">TEST FIELD ALPHA · SYNTHETIC VIEW</div>
+              <div class="focus-box"><i></i></div>
+              <div class="flight-vector" id="flightVector" aria-hidden="true"><i></i></div>
+              <div class="ar-navigation" id="arNavigation" aria-hidden="true">
+                <div class="ar-compass"><span>W</span><b id="arHeading">045°</b><span>N</span><span>E</span></div>
+                <div class="ar-route-line" id="arRouteLine"></div>
+                <div class="ar-target" id="arTarget"><b id="arTargetName">WP 1</b><small id="arTargetDistance">0
+                    m</small></div>
+              </div>
+              <div class="rec-indicator" id="recIndicator">● <span id="recText">LIVE</span> <span
+                  id="recClock">00:00</span></div>
+              <div class="hud-top-right" id="hudAltitude">ALT 0.0 M</div>
+              <div class="hud-bottom-right" id="hudHeading">HDG 045°</div>
+            </div><button id="expandVideo" class="expand-video" aria-label="Expand video"><svg class="icon">
+                <use href="#i-maximize" />
+              </svg></button>
+          </div>
+          <div class="video-controls"><button id="photoButton"><svg class="icon">
+                <use href="#i-camera" />
+              </svg><span>Capture</span></button><button id="recordButton" class="record-btn"><span
+                class="record-dot"></span><span id="recordText">Record</span></button><button id="flipCamera"><svg
+                class="icon">
+                <use href="#i-refresh" />
+              </svg><span>Rotate</span></button></div>
+          <div class="video-note"><svg class="icon">
+              <use href="#i-info" />
+            </svg><span>Live flight camera with capture and recording controls.</span></div>
+          <div class="section-label">Video settings</div>
+          <div class="card setting-line">
+            <div><b>Video source</b><small id="sourceHint">Aircraft camera</small></div><span
+              class="pill-mini">LIVE</span>
+          </div>
+          <div class="card setting-line">
+            <div><b>Overlay flight telemetry</b><small>Heading, altitude, camera markers</small></div><label
+              class="toggle-label"><input id="showHud" type="checkbox" checked><span class="switch"></span></label>
+          </div>
+          <div class="card setting-line">
+            <div><b>Camera exposure</b><small id="brightnessLabel">Brightness 100%</small></div><input
+              id="brightnessRange" type="range" min="60" max="140" value="100">
+          </div>
+          <button data-nav="map" class="btn btn-secondary full">View navigation map <svg class="icon">
+              <use href="#i-arrow" />
+            </svg></button>
+        </section>
+        <section class="screen" id="screen-settings" aria-label="Configuration">
+          <div class="section-header">
+            <div><span class="eyebrow">SYSTEM & HARDWARE</span>
+              <h1>Configuration<span class="blue-dot">.</span></h1>
+            </div>
+            <div class="settings-actions"><button class="icon-btn" id="resetDemo" aria-label="Reset flight data"><svg
+                  class="icon">
+                  <use href="#i-refresh" />
+                </svg></button><button class="settings-close" id="settingsClose" type="button"
+                aria-label="Close settings">×</button></div>
+          </div>
+          <div class="segmented" id="settingsTabs"><button class="selected"
+              data-settings-tab="system">System</button><button data-settings-tab="radio">Radio</button><button
+              data-settings-tab="safety">Safety</button><button data-settings-tab="developer">Test</button></div>
+          <div class="settings-panel active" id="settings-system">
+            <div class="card setting-line">
+              <div><b>Aircraft ID</b><small>Aircraft identity</small></div><span>DM-001</span>
+            </div>
+            <div class="card setting-line">
+              <div><b>Air controller</b><small>Flight management</small></div><span>STM32H743</span>
+            </div>
+            <div class="card setting-line">
+              <div><b>Secondary I/O</b><small>Motor / RC outputs</small></div><span>STM32F103</span>
+            </div>
+            <div class="card setting-line">
+              <div><b>Flight mode</b><small>Autopilot mode</small></div><select id="settingFlightMode">
+                <option>GUIDED</option>
+                <option>LOITER</option>
+                <option>ALT HOLD</option>
+                <option>STABILIZE</option>
+                <option>AUTO</option>
+              </select>
+            </div>
+            <div class="card setting-line">
+              <div><b>Target takeoff height</b><small>Configured flight height</small></div><select id="takeoffHeight">
+                <option value="8">8 m</option>
+                <option value="12" selected>12 m</option>
+                <option value="20">20 m</option>
+                <option value="30">30 m</option>
+              </select>
+            </div>
+            <div class="section-label">Payload interfaces</div>
+            <div class="card setting-line">
+              <div><b>Auxiliary sensor port</b><small>Enable sensor extension</small></div><label
+                class="toggle-label"><input id="payloadToggle" type="checkbox"><span class="switch"></span></label>
+            </div>
+            <div class="card setting-line">
+              <div><b>Camera video interface</b><small>Dedicated air link</small></div><span>Separate FPV RF</span>
+            </div>
+          </div>
+          <div class="settings-panel" id="settings-radio">
+            <div class="card setting-line">
+              <div><b>LoRa telemetry</b><small>STM32 UART → E22 transceiver</small></div><span
+                class="pill-mini">AIR</span>
+            </div>
+            <div class="card setting-line">
+              <div><b>Ground gateway</b><small>ESP32-S3 + LoRa + Wi-Fi</small></div><span
+                class="pill-mini">GROUND</span>
+            </div>
+            <div class="card setting-line">
+              <div><b>Radio profile</b><small>Link performance profile</small></div><select id="radioProfile">
+                <option>Low rate</option>
+                <option selected>Balanced</option>
+                <option>Fast telemetry</option>
+              </select>
+            </div>
+            <div class="card setting-line">
+              <div><b>Video link</b><small>Independent from LoRa</small></div><select id="videoLink">
+                <option selected>Analog FPV</option>
+                <option>Digital HD</option>
+              </select>
+            </div>
+            <div class="card setting-line">
+              <div><b>App connection</b><small>Ground station Wi-Fi</small></div><span>Connected</span>
+            </div>
+            <div class="instruction"><svg class="icon">
+                <use href="#i-info" />
+              </svg> Configure radio frequency and transmitter power in accordance with applicable local regulations.
+            </div>
+          </div>
+          <div class="settings-panel" id="settings-safety">
+            <div class="card setting-line">
+              <div><b>Geofence</b><small>Display allowed area on map</small></div><label class="toggle-label"><input
+                  id="geofenceToggle" type="checkbox" checked><span class="switch"></span></label>
+            </div>
+            <div class="card setting-line">
+              <div><b>Return on link loss</b><small>Failsafe response</small></div><label class="toggle-label"><input
+                  id="rtlOnLossToggle" type="checkbox" checked><span class="switch"></span></label>
+            </div>
+            <div class="card setting-line">
+              <div><b>Low battery warning</b><small id="batteryThresholdText">At 25%</small></div><input type="range"
+                min="10" max="40" step="5" value="25" id="batteryThreshold">
+            </div>
+            <div class="card setting-line">
+              <div><b>Navigation failsafe</b><small>Response when satellite count drops</small></div><select
+                id="navFailsafe">
+                <option>Hold position</option>
+                <option selected>Request landing</option>
+                <option>Alert only</option>
+              </select>
+            </div>
+            <div class="warning"><svg class="icon">
+                <use href="#i-shield" />
+              </svg><span>Safety controls define aircraft response and emergency operating limits.</span></div>
+          </div>
+          <div class="settings-panel" id="settings-developer">
+            <div class="dev-intro">Adjust these controls to tune live dashboard response.</div>
+            <div class="card slider-setting">
+              <div><b>Battery level</b><strong id="devBatteryValue">92%</strong></div><input type="range"
+                id="devBattery" min="5" max="100" value="92" />
+            </div>
+            <div class="card slider-setting">
+              <div><b>Radio signal</b><strong id="devSignalValue">-68 dBm</strong></div><input type="range"
+                id="devSignal" min="-125" max="-45" value="-68" />
+            </div>
+            <div class="card slider-setting">
+              <div><b>GPS satellites</b><strong id="devGpsValue">12</strong></div><input type="range" id="devGps"
+                min="0" max="22" value="12" />
+            </div>
+            <div class="card slider-setting">
+              <div><b>Wind estimate</b><strong id="devWindValue">3 m/s</strong></div><input type="range" id="devWind"
+                min="0" max="18" value="3" />
+            </div>
+            <div class="dev-actions"><button class="btn btn-secondary" id="simulateLinkLoss">Link
+                status</button><button class="btn btn-secondary" id="restoreLink">Restore link</button></div><button
+              class="btn danger-outline full" id="resetAll">Reset flight data</button>
+          </div>
+        </section>
+      </div>
+      <nav class="bottom-nav" aria-label="Main navigation"><button data-nav="home" class="active"><svg class="icon">
+            <use href="#i-home" />
+          </svg><span>Home</span></button><button data-nav="control"><svg class="icon">
+            <use href="#i-gamepad" />
+          </svg><span>Control</span></button><button data-nav="map"><svg class="icon">
+            <use href="#i-map" />
+          </svg><span>Map</span></button><button data-nav="video"><svg class="icon">
+            <use href="#i-video" />
+          </svg><span>Video</span></button><button data-nav="settings"><svg class="icon">
+            <use href="#i-settings" />
+          </svg><span>Setup</span></button></nav>
+      <div class="gesture-bar"><span></span></div>
+      <div id="toast" role="status" aria-live="polite" class="toast"></div>
+      <section class="media-library hidden" id="mediaLibrary" aria-label="Media library" aria-hidden="true">
+        <header class="media-library-header">
+          <div><span class="eyebrow">ON-DEVICE MEDIA</span>
+            <h2>Captured media</h2>
+          </div><button id="mediaLibraryClose" class="media-library-close" type="button"
+            aria-label="Close media library">×</button>
+        </header>
+        <p class="media-library-copy">Snapshots and recordings from the camera and map are kept on this device.</p>
+        <div class="media-library-grid" id="mediaLibraryList"></div>
+      </section>
+      <div class="modal-backdrop hidden" id="modal">
+        <div class="modal">
+          <div class="modal-graphic"><svg class="icon">
+              <use href="#i-alert" />
+            </svg></div>
+          <h2 id="modalTitle"></h2>
+          <p id="modalMessage"></p>
+          <div class="modal-actions"><button id="modalCancel" class="btn btn-secondary">Cancel</button><button
+              id="modalConfirm" class="btn btn-primary">Confirm</button></div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+
+</html>

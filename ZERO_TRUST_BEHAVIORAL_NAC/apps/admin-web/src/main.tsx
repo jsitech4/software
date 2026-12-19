@@ -36,6 +36,13 @@ type ModelRow = {
   model_type: string;
   lifecycle_state: string;
   feature_schema_version: string;
+  validation_summary: { status?: string };
+};
+type OperationalReport = {
+  authorization_outcomes: Record<string, number>;
+  risk_bands: Record<string, number>;
+  audit_event_count: number;
+  data_notice: string;
 };
 type Page<T> = { items: T[] };
 
@@ -59,8 +66,12 @@ function App() {
   const [sessions, setSessions] = useState<SessionRow[]>([]);
   const [audit, setAudit] = useState<AuditRow[]>([]);
   const [models, setModels] = useState<ModelRow[]>([]);
+  const [report, setReport] = useState<OperationalReport>();
   const [currentSessionId, setCurrentSessionId] = useState("");
   const [revokingSessionId, setRevokingSessionId] = useState("");
+  const [evaluatingModelId, setEvaluatingModelId] = useState("");
+  const [exportStatus, setExportStatus] = useState("");
+  const [exportDownloadPath, setExportDownloadPath] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -82,13 +93,14 @@ function App() {
             );
           return;
         }
-        const [summary, people, currentSessions, events, currentModels] =
+        const [summary, people, currentSessions, events, currentModels, currentReport] =
           await Promise.all([
             get<Overview>("/api/v1/admin/overview"),
             get<Page<Participant>>("/api/v1/participants?limit=10"),
             get<Page<SessionRow>>("/api/v1/admin/sessions?limit=10"),
             get<Page<AuditRow>>("/api/v1/admin/audit?limit=10"),
-            get<Page<ModelRow>>("/api/v1/admin/models?limit=10"),
+            get<Page<ModelRow>>("/api/v1/admin/models?limit=25"),
+            get<OperationalReport>("/api/v1/admin/reports/overview"),
           ]);
         if (!active) return;
         setOverview(summary);
@@ -96,6 +108,7 @@ function App() {
         setSessions(currentSessions.items);
         setAudit(events.items);
         setModels(currentModels.items);
+        setReport(currentReport);
         setAuthorized(true);
         setStatus(summary.data_notice);
       } catch {
@@ -134,6 +147,56 @@ function App() {
     }
   }
 
+  async function createResearchManifestExport() {
+    setExportStatus("Creating consent-eligible research manifest.");
+    setExportDownloadPath("");
+    try {
+      const response = await fetch("/api/v1/reports/export", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json", "x-csrf-token": csrf() },
+        body: JSON.stringify({ export_kind: "research_manifest" }),
+      });
+      if (!response.ok) throw new Error(`${response.status}`);
+      const result = (await response.json()) as {
+        row_count: number;
+        download_path: string;
+      };
+      setExportStatus(
+        `Research manifest created with ${result.row_count} consent-eligible participant rows.`,
+      );
+      setExportDownloadPath(result.download_path);
+    } catch {
+      setExportStatus("Export was not created. Refresh the dashboard and try again.");
+    }
+  }
+
+  async function evaluateCandidate(model: ModelRow) {
+    if (model.lifecycle_state !== "candidate") return;
+    setEvaluatingModelId(model.id);
+    try {
+      const response = await fetch(`/api/v1/models/${model.id}/evaluate`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json", "x-csrf-token": csrf() },
+        body: JSON.stringify({ split_seed: 42 }),
+      });
+      if (response.status === 401 || response.status === 403) {
+        setStatus("Candidate evaluation was not authorized. Sign in with the MFA administrator account and try again.");
+        return;
+      }
+      if (!response.ok) throw new Error(`${response.status}`);
+      setModels((current) => current.map((item) => item.id === model.id
+        ? { ...item, validation_summary: { status: "evaluated_session_grouped" } }
+        : item));
+      setStatus(`${model.pseudonym} ${model.model_type.replaceAll("_", " ")} candidate was evaluated on its held-out sessions. No model was promoted.`);
+    } catch {
+      setStatus("Candidate evaluation did not complete. Refresh the dashboard and try again.");
+    } finally {
+      setEvaluatingModelId("");
+    }
+  }
+
   return (
     <main>
       <aside>
@@ -144,6 +207,7 @@ function App() {
           <a href="#participants">Participants</a>
           <a href="#sessions">Sessions</a>
           <a href="#models">Models</a>
+          <a href="#reports">Reports</a>
           <a href="#audit">Audit</a>
         </nav>
         <a className="login" href="/api/v1/auth/login?return_path=/admin/">
@@ -181,6 +245,30 @@ function App() {
                 <strong>{overview?.completed_non_research_tests ?? 0}</strong>
               </article>
             </div>
+            <section className="panel" aria-label="Research exports">
+              <h3>Research export</h3>
+              <p>
+                Creates a pseudonymous manifest only for participants with active
+                export eligibility. Behavioural feature vectors are never exported here.
+              </p>
+              <button onClick={() => void createResearchManifestExport()}>
+                Create eligible research manifest
+              </button>
+              {exportStatus && <p role="status">{exportStatus}</p>}
+              {exportDownloadPath && (
+                <a href={exportDownloadPath}>Download research manifest CSV</a>
+              )}
+            </section>
+            <section id="reports" className="panel">
+              <h3>Operational report</h3>
+              <p>{report?.data_notice}</p>
+              <div className="cards">
+                <article><span>Gateway allows</span><strong>{report?.authorization_outcomes.allow ?? 0}</strong></article>
+                <article><span>Gateway denials</span><strong>{report?.authorization_outcomes.deny ?? 0}</strong></article>
+                <article><span>Risk challenges</span><strong>{report?.risk_bands.challenge ?? 0}</strong></article>
+                <article><span>Audited events</span><strong>{report?.audit_event_count ?? 0}</strong></article>
+              </div>
+            </section>
             <DataTable
               id="participants"
               title="Participants"
@@ -193,18 +281,11 @@ function App() {
               empty="No participant records."
             />
             <section id="sessions" className="panel"><h3>Sessions</h3>{sessions.length === 0 ? <p>No sessions.</p> : <div className="table-wrap"><table><thead><tr><th>Pseudonym</th><th>Role</th><th>State</th><th>MFA strength</th><th>Action</th></tr></thead><tbody>{sessions.map((session) => <tr key={session.id}><td>{session.pseudonym}</td><td>{session.role}</td><td>{session.state}</td><td>{session.auth_strength}</td><td><button className="revoke" disabled={session.state === "revoked" || session.id === currentSessionId || revokingSessionId === session.id} onClick={() => void revokeSession(session)}>{session.id === currentSessionId ? "Current session" : session.state === "revoked" ? "Revoked" : revokingSessionId === session.id ? "Revoking..." : "Revoke"}</button></td></tr>)}</tbody></table></div>}</section>
-            <DataTable
-              id="models"
-              title="Model registry"
-              headers={["Pseudonym", "Model", "State", "Schema"]}
-              rows={models.map((m) => [
-                m.pseudonym,
-                m.model_type,
-                m.lifecycle_state,
-                m.feature_schema_version,
-              ])}
-              empty="No registered models. Local test data cannot create one."
-            />
+            <section id="models" className="panel">
+              <h3>Model registry</h3>
+              <p>Evaluate each candidate using its server-recorded held-out sessions. Evaluation reports coverage and score distributions only for genuine-only data; it does not promote or activate a model.</p>
+              {models.length === 0 ? <p>No registered models. Local test data cannot create one.</p> : <div className="table-wrap"><table><thead><tr><th>Pseudonym</th><th>Model</th><th>State</th><th>Evaluation</th><th>Action</th></tr></thead><tbody>{models.map((model) => <tr key={model.id}><td>{model.pseudonym}</td><td>{model.model_type}</td><td>{model.lifecycle_state}</td><td>{model.validation_summary?.status === "evaluated_session_grouped" ? "Held-out evaluation completed" : "Pending"}</td><td><button disabled={model.lifecycle_state !== "candidate" || model.validation_summary?.status === "evaluated_session_grouped" || evaluatingModelId === model.id} onClick={() => void evaluateCandidate(model)}>{evaluatingModelId === model.id ? "Evaluating..." : model.validation_summary?.status === "evaluated_session_grouped" ? "Evaluated" : "Evaluate candidate"}</button></td></tr>)}</tbody></table></div>}
+            </section>
             <DataTable
               id="audit"
               title="Recent audit events"

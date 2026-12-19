@@ -1,0 +1,2 @@
+# Phase 02 — Design system and navigation
+Governed by `../CODEX_MASTER_PROMPT.md`. Inputs: Phase 1 build and requirements. Outputs: premium accessible light/dark design system; typed navigation for Home, Explore, Wardrobe, Style Me, Planner and all listed secondary destinations. Modules: `core:designsystem`, app navigation. IDs: NAV-01. Accept: every screen route is reachable with meaningful state/loading/empty/offline/error contracts, no decorative buttons. Test: Compose navigation/accessibility tests. Dependency: Phase 1 gate. Checkpoint: build/test and update records.

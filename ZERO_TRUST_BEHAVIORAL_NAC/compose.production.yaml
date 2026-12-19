@@ -1,6 +1,12 @@
 services:
   caddy:
     ports: ["80:80", "443:443"]
+    environment:
+      PUBLIC_HOSTNAME: ${PUBLIC_HOSTNAME:?set the production DNS hostname}
+    # Replace the local ephemeral /config and /data mounts so production can
+    # persist Caddy certificates and configuration in named volumes.
+    tmpfs: !override
+      - /tmp
     volumes:
       - ./infra/caddy/Caddy.productionfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
@@ -9,6 +15,20 @@ services:
   api:
     environment:
       LOCAL_DEMO_MODE: "false"
+      COOKIE_SECURE: "true"
+      PUBLIC_ORIGIN: https://${PUBLIC_HOSTNAME:?set the production DNS hostname}
+      KEYCLOAK_PUBLIC_URL: https://${PUBLIC_HOSTNAME:?set the production DNS hostname}/idp
+    restart: unless-stopped
+  keycloak:
+    command: [start, --import-realm, --http-relative-path=/idp]
+    environment:
+      KC_HOSTNAME: https://${PUBLIC_HOSTNAME:?set the production DNS hostname}/idp
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-ztbnac}
+      KC_DB_USERNAME: ${POSTGRES_USER:-ztbnac}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     restart: unless-stopped
   authz-adapter:
     restart: unless-stopped

@@ -1,0 +1,2 @@
+# Phase 03 — Data and domain core
+Governed by `../CODEX_MASTER_PROMPT.md`. Inputs: `DATA_MODEL.md`, Phase 2 UI contracts. Outputs: normalized Room entities/DAOs/migrations, repositories/use cases, DataStore profile/preferences, app-private media abstraction and fixtures. Modules: core:model/database/data. IDs: FND-02, DATA-01. Accept: all required domain types persist offline, survive process death and migration tests. Test: DAO, repository and migration tests. Dependency: Phase 2. Checkpoint: build/test/matrix.

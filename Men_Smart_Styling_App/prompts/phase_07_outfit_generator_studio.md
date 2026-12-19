@@ -1,0 +1,2 @@
+# Phase 07 — Generator and studio
+Governed by `../CODEX_MASTER_PROMPT.md`. Inputs: owned garments/catalogue and rules. Outputs: explainable Style Me, locks, swaps, compare, rescue, save/duplicate and colour-accurate illustrative boards with Sharesheet export. Modules: feature:outfits. IDs: GEN-01. Accept: hard invalid swaps rejected; exports reflect persisted IDs; wardrobe-only respects availability. Test: generation/compare/rescue/export tests. Dependency: Phase 5/6. Checkpoint: build/test/matrix.

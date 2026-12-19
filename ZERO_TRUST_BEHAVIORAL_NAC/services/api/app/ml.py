@@ -6,6 +6,8 @@ from pathlib import Path
 import json
 import joblib
 import numpy as np
+from random import Random
+from uuid import uuid4
 from sklearn.ensemble import IsolationForest
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import RobustScaler
@@ -13,7 +15,7 @@ from sklearn.svm import OneClassSVM
 from .schemas import FEATURE_NAMES, FEATURE_SCHEMA_VERSION
 
 
-ARTIFACT_DIR = Path(__file__).resolve().parents[2] / "model-artifacts"
+ARTIFACT_DIR = Path(__file__).resolve().parents[1] / "model-artifacts"
 
 
 @dataclass
@@ -26,6 +28,20 @@ class Evaluation:
     coverage: int
 
 
+@dataclass(frozen=True)
+class SessionSplit:
+    train: tuple[str, ...]
+    validation: tuple[str, ...]
+    test: tuple[str, ...]
+
+    def manifest(self) -> dict[str, list[str]]:
+        return {
+            "train_sessions": list(self.train),
+            "validation_sessions": list(self.validation),
+            "test_sessions": list(self.test),
+        }
+
+
 def assert_session_disjoint(
     train_sessions: set[str], validation_sessions: set[str], test_sessions: set[str]
 ) -> None:
@@ -35,6 +51,22 @@ def assert_session_disjoint(
         or validation_sessions & test_sessions
     ):
         raise ValueError("session leakage detected between train/validation/test")
+
+
+def session_grouped_split(session_ids: set[str], seed: int = 42) -> SessionSplit:
+    """Create a deterministic three-way split with no shared session identifiers."""
+    if len(session_ids) < 3:
+        raise ValueError("at least three distinct sessions are required for evaluation")
+    ordered = sorted(session_ids)
+    Random(seed).shuffle(ordered)
+    held_out = max(1, len(ordered) // 5)
+    validation = tuple(ordered[:held_out])
+    test = tuple(ordered[held_out : held_out * 2])
+    train = tuple(ordered[held_out * 2 :])
+    if not train or not validation or not test:
+        raise ValueError("session split must contain train, validation, and test sessions")
+    assert_session_disjoint(set(train), set(validation), set(test))
+    return SessionSplit(train=train, validation=validation, test=test)
 
 
 def vectors(rows: list[dict]) -> np.ndarray:
@@ -71,6 +103,19 @@ def anomaly_score(pipeline: Pipeline, features: dict[str, float]) -> float:
     return float(-model.decision_function(scaled)[0])
 
 
+def score_distribution(pipeline: Pipeline, rows: list[dict]) -> dict[str, float | int]:
+    """Describe held-out anomaly scores without misrepresenting them as probabilities."""
+    if not rows:
+        raise ValueError("at least one held-out window is required")
+    scores = np.array([anomaly_score(pipeline, row) for row in rows], dtype=float)
+    return {
+        "count": int(scores.size),
+        "minimum": float(np.min(scores)),
+        "median": float(np.median(scores)),
+        "maximum": float(np.max(scores)),
+    }
+
+
 def save_trusted_model(pipeline: Pipeline, user_id: str, kind: str) -> dict[str, str]:
     ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
     payload = {
@@ -80,7 +125,8 @@ def save_trusted_model(pipeline: Pipeline, user_id: str, kind: str) -> dict[str,
         "user_id": user_id,
         "pipeline": pipeline,
     }
-    safe_id = sha256(f"{user_id}:{kind}".encode()).hexdigest()[:16]
+    # Never overwrite an artifact referenced by an already active candidate/model.
+    safe_id = sha256(f"{user_id}:{kind}:{uuid4()}".encode()).hexdigest()[:16]
     path = ARTIFACT_DIR / f"{safe_id}.joblib"
     joblib.dump(payload, path)
     digest = sha256(path.read_bytes()).hexdigest()

@@ -237,6 +237,9 @@ class ExportJob(Base):
     export_kind: Mapped[str] = mapped_column(String(48))
     filters: Mapped[dict] = mapped_column(JSON)
     consent_checked: Mapped[bool] = mapped_column(Boolean, default=False)
+    artifact_name: Mapped[str | None] = mapped_column(String(180), nullable=True)
+    artifact_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    row_count: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 

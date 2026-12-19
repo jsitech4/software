@@ -1,0 +1,10 @@
+# Start here — V3.4
+1. Extract the ZIP into a private local folder. Open the inner **Remote Engineering Opportunities Master Workspace** folder (contains root AGENTS.md) in Codex as ONE project. Do not open 18 separate projects.
+2. Use the least-privileged available read-only settings. Decline write, execution and browser-action permissions. Actual UI varies. Never share the ZIP publicly; it contains your CV and portfolio.
+3. Create a chat manually and send `Master Control`. After binding confirmation, type `START`. Create other chats manually as needed; first message is `Hashlist`, `Mercor`, `micro1`, `ZentraGig`, or another canonical name in CHAT_DIRECTORY.md.
+4. In a platform chat manually open the correct ordinary authorized page, type `START`, follow exact CLICK / TYPE or SELECT / VERIFY guidance. You perform all actions. If the page is unavailable, provide a sanitized ordinary-page description. Restricted assessments: no live AI assistance unless explicitly permitted in writing.
+5. Type `DONE` after each step/batch; Codex verifies before continuing. `NEW TASK` starts a new activity within the same platform chat. See COMMANDS.md for all 38 keywords.
+6. Type `END`, copy the checkpoint into the exact existing file and save manually. Then confirm saving. Next time `START` alone. If a chat is full, create a replacement, send the same canonical name and `START` or `RECOVER`. No unsaved context can be guaranteed recoverable.
+7. Test installed behavior using PRODUCTION_ACCEPTANCE.md and SMOKE_TEST.md before relying on it. Review weekly on demand in Master Control; no background monitoring. If context is missing, explicitly ask Codex to read root AGENTS.md, CHAT_DIRECTORY.md, MASTER_APPLICATION_PROFILE.md and bind to the desired platform.
+
+Profile and payment preferences are already populated. No fixed time/rate/earning target. Confirm actual capacity and payout per opportunity. Do not overwrite an existing live project without a separate backup. See QUICK_START.md for concise daily workflow.

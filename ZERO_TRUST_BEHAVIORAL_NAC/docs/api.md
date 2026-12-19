@@ -6,3 +6,13 @@ The BFF uses Authorization Code + PKCE and server-persisted one-time state/nonce
 
 Cookie-authenticated state-changing routes require an `X-CSRF-Token` value matching the readable `zt_csrf` companion cookie. The session cookie itself is HttpOnly, Secure outside local development, and SameSite Lax.
 
+`POST /api/v1/behavior/windows` is limited by opaque server session using a Redis-backed sliding window. The default permits six attempts per 60 seconds, which accommodates normal 30-second collection while bounding replay and flood attempts. A limited request returns `429` with `Retry-After`; if Redis is unavailable, intake fails closed with `503` rather than accepting unbounded telemetry.
+
+Model candidates are trained only from a deterministic session-grouped train partition. `POST /api/v1/models/{id}/evaluate` is MFA-admin-only and scores the server-recorded validation and test sessions without mixing session identifiers; genuine-only datasets return coverage and anomaly-score distributions rather than invented impostor metrics. `POST /api/v1/models/{id}/promote` rejects a candidate until that server-side evaluation has completed.
+
+When a behaviour submission produces a server-side risk band, the session is transitioned and audited as `observation-insufficient`, `challenge-required`, `restricted`, or `revoked` as appropriate. A revoke writes the server-managed revocation timestamp/reason so the next gateway request fails closed.
+
+`POST /api/v1/reports/export` is MFA-admin-only and creates a downloadable `research_manifest` CSV. It includes only pseudonymous metadata for participant records with active export eligibility and excludes local synthetic windows and behavioural feature vectors. Each export has an auditable job record and SHA-256 integrity check before download.
+
+`GET /api/v1/admin/reports/overview` provides MFA-admin aggregate authorization, risk-band, and audit-event counts. It accepts optional timezone-aware `from_time` and `to_time` parameters. `GET /api/v1/admin/audit` supports the same bounded date filtering plus event-type filtering and pagination.
+

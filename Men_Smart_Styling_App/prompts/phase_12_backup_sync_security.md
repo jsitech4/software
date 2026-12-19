@@ -1,0 +1,2 @@
+# Phase 12 — Backup, sync and security
+Governed by `../CODEX_MASTER_PROMPT.md`. Inputs: complete local data graph. Outputs: encrypted versioned export/import, checksums, Keystore integration, deletion controls and optional sync adapter/journal/conflicts. Modules: feature:backup, feature:sync, core:security. IDs: SEC-01. Accept: reject corrupt/path-traversal archives; no photo/location upload without consent. Test: crypto/integrity/migration/conflict tests. Dependency: Phase 3/6/8. Checkpoint: build/test/matrix.

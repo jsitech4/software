@@ -7,6 +7,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 COPY alembic ./alembic
 COPY alembic.ini ./alembic.ini
+RUN mkdir -p /app/model-artifacts && chown -R app:app /app/model-artifacts
 USER app
 EXPOSE 8000
 # Uvicorn's default access log includes request query strings. OIDC callback URLs

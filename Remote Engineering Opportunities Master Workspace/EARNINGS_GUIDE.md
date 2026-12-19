@@ -1,0 +1,11 @@
+# Earnings and net effective rate
+
+Manual calculator: open EARNINGS_CALCULATOR.html yourself in a browser. It works locally without network, storage, account access or file changes. All inputs are user-entered; no payout action. EARNINGS/REVIEW can instead calculate from confirmed figures conversationally. Use one currency per calculation; do not mix currencies without a user-confirmed conversion rate and date. No currency rate is prefilled. Do not treat example numbers as earned income.
+
+## Calculation
+Gross = units × rate (hourly: approved/estimated billable hours; task: accepted/estimated tasks; fixed: one project or milestone as appropriate). Platform fee = gross × fee percent/100. Net before tax = gross − platform fee − other fees/costs. Estimated net after tax = net before tax − user-entered tax amount (only if known or explicitly estimated; do not infer Nigerian tax liability). Effective net hourly rate = net after entered costs/tax ÷ total actual/estimated hours including unpaid prep/admin, when hours > 0. Negative net is possible. Tax/fees not known: leave unknown, or use explicitly labeled scenario assumptions; do not assert true net. Avoid counting fees twice when payout already net. Use same period and currency; record date and source. Round display only.
+
+Example only: 10 billable hours × $40 = $400 gross; 10% platform fee = $40; $5 other fees; tax assumption $0 (not a tax determination); $355 estimated net; 12 total hours including admin → $29.58 effective/hour. If tax unknown, label $355 before tax. Track actual approved/paid and pending separately; advertised rates and estimates are not income. Use original Earnings_Tracker.csv manually at material milestones; approved vs paid status must be explicit. Never record estimated hours as actual billable time. Never double count one payment across local/master files.
+
+## realized return and pricing
+The existing offline calculator remains unchanged for scenarios. For actual return on total time (including unpaid search/preparation), use PIPELINE_AND_PERFORMANCE.md; separate confirmed receipts from approved-but-unpaid and match currencies, costs and periods. For quotes, use PRICING_AND_NEGOTIATION.md. No assumed rates, taxes or payouts.

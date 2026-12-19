@@ -1,0 +1,16 @@
+# Opportunity scoring record (manual template)
+- Platform / role / official URL or ID:
+- Verification date/time (WAT) and evidence sources:
+- Gates: listing current / Nigeria eligible / qualifications / payout feasible / scam screening / permitted AI and data rules (pass/fail/unknown + source):
+- Actual pay currency, amount/range, unit, fees, time estimate:
+- User-confirmed compensation target and availability:
+- Technical alignment (30%): score or unknown + evidence
+- Nigeria eligibility (20%): score or unknown + evidence
+- Compensation (20%): score or unknown + evidence
+- Qualification match (10%): score or unknown + evidence
+- Time commitment (10%): score or unknown + evidence
+- Payment reliability (10%): score or unknown + evidence
+- Known coverage %:
+- Weighted total (only if all known and gates pass):
+- Disposition: high / consider / low / VERIFY FIRST / ineligible
+- Next manual action:

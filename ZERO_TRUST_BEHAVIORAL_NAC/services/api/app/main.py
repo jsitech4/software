@@ -3,11 +3,11 @@ from hashlib import sha256
 import secrets
 from uuid import UUID, uuid4
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
-from fastapi.responses import RedirectResponse
-from sqlalchemy import create_engine, select
+from fastapi.responses import FileResponse, RedirectResponse
+from sqlalchemy import create_engine, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as DbSession, sessionmaker
-from .domain import PolicyInput, RiskBand, SessionState, decide_policy
+from .domain import PolicyInput, RiskBand, SessionState, decide_policy, state_after_risk
 from .models import (
     AuditEvent,
     AuthorizationDecision,
@@ -16,6 +16,7 @@ from .models import (
     ConsentRecord,
     EnrollmentRun,
     EnforcementAction,
+    ExportJob,
     ModelVersion,
     OidcAttempt,
     RegisteredDevice,
@@ -25,13 +26,25 @@ from .models import (
     User,
 )
 from .oidc import authorization_url, create_attempt, redeem_code, validate_id_token
-from .ml import anomaly_score, load_trusted_model, save_trusted_model, train_pipeline
+from .exports import load_export, write_research_manifest
+from .rate_limit import RateLimitUnavailable, RedisSlidingWindowRateLimiter
+from .ml import (
+    anomaly_score,
+    assert_session_disjoint,
+    load_trusted_model,
+    save_trusted_model,
+    score_distribution,
+    session_grouped_split,
+    train_pipeline,
+)
 from .schemas import (
     AuthzCheck,
     BehaviorWindowIn,
     ConsentIn,
     DeviceRegistrationIn,
     EnrollmentStartIn,
+    ExportRequestIn,
+    ModelEvaluateIn,
     ModelPromoteIn,
     ModelTrainIn,
     PolicyEvaluateIn,
@@ -43,6 +56,11 @@ cfg = settings()
 engine = create_engine(cfg.database_url, future=True)
 Db = sessionmaker(engine, expire_on_commit=False)
 app = FastAPI(title="Zero-Trust Behavioral NAC API", version="1.0.0")
+behavior_window_limiter = RedisSlidingWindowRateLimiter(
+    cfg.redis_url,
+    cfg.behavior_window_rate_limit,
+    cfg.behavior_window_rate_window_seconds,
+)
 
 
 def db_session():
@@ -84,6 +102,24 @@ def require_csrf(request: Request) -> None:
         raise HTTPException(status_code=403, detail="CSRF validation failed")
 
 
+def enforce_behavior_window_rate_limit(
+    actor: Session = Depends(require_actor),
+) -> None:
+    """Limit accepted and rejected telemetry attempts per opaque app session."""
+    try:
+        result = behavior_window_limiter.check(actor.id)
+    except RateLimitUnavailable:
+        # Do not silently accept an unbounded telemetry flood if the shared
+        # limiter is unavailable. A client may retry after the dependency recovers.
+        raise HTTPException(503, "behavior intake rate limiter unavailable")
+    if not result.allowed:
+        raise HTTPException(
+            429,
+            "behavior submission rate limit exceeded",
+            headers={"Retry-After": str(result.retry_after_seconds)},
+        )
+
+
 def is_admin(s: Session, db: DbSession) -> bool:
     u = db.get(User, s.user_id)
     return bool(u and u.role == "admin")
@@ -94,13 +130,16 @@ def pseudonym_for(subject: str) -> str:
 
 
 def auth_strength(claims: dict) -> int:
-    amr = {str(item).lower() for item in claims.get("amr", [])}
+    raw_amr = claims.get("amr", [])
+    amr = {item.lower() for item in raw_amr if isinstance(raw_amr, list) and isinstance(item, str)}
     return 2 if "otp" in amr or "mfa" in amr else 1
 
 
 def role_from_claims(claims: dict) -> str:
     """Map only validated realm roles; browsers never supply this value."""
-    roles = set(claims.get("realm_access", {}).get("roles", []))
+    realm_access = claims.get("realm_access", {})
+    raw_roles = realm_access.get("roles", []) if isinstance(realm_access, dict) else []
+    roles = {role for role in raw_roles if isinstance(raw_roles, list) and isinstance(role, str)}
     if "admin" in roles:
         return "admin"
     if "researcher" in roles:
@@ -300,8 +339,7 @@ def list_participants(
     actor: Session = Depends(require_actor),
     db: DbSession = Depends(db_session),
 ):
-    if not is_admin(actor, db):
-        raise HTTPException(403, "admin role required")
+    require_admin(actor, db)
     if offset < 0 or not 1 <= limit <= 100:
         raise HTTPException(422, "invalid pagination")
     users = db.scalars(select(User).order_by(User.created_at.desc()).offset(offset).limit(limit)).all()
@@ -348,6 +386,43 @@ def admin_overview(
     }
 
 
+@app.get("/api/v1/admin/reports/overview")
+def admin_report_overview(
+    from_time: datetime | None = None,
+    to_time: datetime | None = None,
+    actor: Session = Depends(require_actor),
+    db: DbSession = Depends(db_session),
+):
+    """Return aggregate operational evidence only, never behavioural feature vectors."""
+    require_admin(actor, db)
+    if (from_time and from_time.tzinfo is None) or (to_time and to_time.tzinfo is None):
+        raise HTTPException(422, "report times must include a timezone")
+    if from_time and to_time and from_time > to_time:
+        raise HTTPException(422, "report start must not be after report end")
+    decision_query = select(AuthorizationDecision.outcome, func.count()).group_by(
+        AuthorizationDecision.outcome
+    )
+    risk_query = select(RiskAssessment.risk_band, func.count()).group_by(
+        RiskAssessment.risk_band
+    )
+    audit_query = select(func.count()).select_from(AuditEvent)
+    if from_time:
+        decision_query = decision_query.where(AuthorizationDecision.created_at >= from_time)
+        risk_query = risk_query.where(RiskAssessment.created_at >= from_time)
+        audit_query = audit_query.where(AuditEvent.created_at >= from_time)
+    if to_time:
+        decision_query = decision_query.where(AuthorizationDecision.created_at <= to_time)
+        risk_query = risk_query.where(RiskAssessment.created_at <= to_time)
+        audit_query = audit_query.where(AuditEvent.created_at <= to_time)
+    return {
+        "window": {"from": from_time, "to": to_time},
+        "authorization_outcomes": dict(db.execute(decision_query).all()),
+        "risk_bands": dict(db.execute(risk_query).all()),
+        "audit_event_count": db.scalar(audit_query) or 0,
+        "data_notice": "Aggregate operational evidence only; behavioural feature vectors are excluded.",
+    }
+
+
 @app.get("/api/v1/admin/sessions")
 def admin_sessions(
     offset: int = 0,
@@ -388,15 +463,25 @@ def admin_audit(
     offset: int = 0,
     limit: int = 25,
     event_type: str | None = None,
+    from_time: datetime | None = None,
+    to_time: datetime | None = None,
     actor: Session = Depends(require_actor),
     db: DbSession = Depends(db_session),
 ):
     require_admin(actor, db)
     if offset < 0 or not 1 <= limit <= 100:
         raise HTTPException(422, "invalid pagination")
+    if (from_time and from_time.tzinfo is None) or (to_time and to_time.tzinfo is None):
+        raise HTTPException(422, "audit times must include a timezone")
+    if from_time and to_time and from_time > to_time:
+        raise HTTPException(422, "audit start must not be after audit end")
     query = select(AuditEvent).order_by(AuditEvent.created_at.desc())
     if event_type:
         query = query.where(AuditEvent.event_type == event_type[:80])
+    if from_time:
+        query = query.where(AuditEvent.created_at >= from_time)
+    if to_time:
+        query = query.where(AuditEvent.created_at <= to_time)
     events = db.scalars(query.offset(offset).limit(limit)).all()
     return {
         "items": [
@@ -480,6 +565,7 @@ def submit_window(
     request: Request,
     actor: Session = Depends(require_actor),
     _: None = Depends(require_csrf),
+    __: None = Depends(enforce_behavior_window_rate_limit),
     db: DbSession = Depends(db_session),
 ):
     if (
@@ -547,6 +633,31 @@ def submit_window(
         if enrollment.usable_windows >= 5:
             enrollment.status = "completed"
             enrollment.completed_at = datetime.now(timezone.utc)
+    user = db.get(User, actor.user_id)
+    next_state = state_after_risk(
+        actor.state,
+        band,
+        enrolled=user.enrollment_state == "active",
+    )
+    if next_state != actor.state:
+        previous_state = actor.state
+        actor.state = next_state
+        actor.state_version += 1
+        if next_state == SessionState.REVOKED:
+            actor.revoked_at = datetime.now(timezone.utc)
+            actor.revoked_reason = "extreme_correlated_risk"
+        db.add(
+            AuditEvent(
+                correlation_id=correlation_id(request),
+                actor_user_id=actor.user_id,
+                event_type="risk_session_transition",
+                payload={
+                    "previous_state": previous_state,
+                    "new_state": next_state,
+                    "risk_band": band,
+                },
+            )
+        )
     db.add(
         RiskAssessment(
             user_id=actor.user_id,
@@ -580,6 +691,7 @@ def submit_window(
         "quality": quality,
         "enrollment_usable_windows": enrollment.usable_windows if enrollment else None,
         "training_eligible": not cfg.local_demo_mode,
+        "session_state": actor.state,
     }
 
 
@@ -590,11 +702,43 @@ def train_model(
     _: None = Depends(require_csrf),
     db: DbSession = Depends(db_session),
 ):
+    if cfg.local_demo_mode:
+        raise HTTPException(409, "model training is disabled in local demo mode")
+    consent = db.scalar(
+        select(ConsentRecord).where(
+            ConsentRecord.user_id == actor.user_id,
+            ConsentRecord.active.is_(True),
+        )
+    )
+    if not consent:
+        raise HTTPException(403, "active behavioral research consent is required")
+    completed_enrollment = db.scalar(
+        select(EnrollmentRun).where(
+            EnrollmentRun.user_id == actor.user_id,
+            EnrollmentRun.status == "completed",
+            EnrollmentRun.non_research_test.is_(False),
+        )
+    )
+    if not completed_enrollment:
+        raise HTTPException(
+            422,
+            "a completed non-demo research enrollment is required before training",
+        )
     windows = db.scalars(select(BehaviorWindow).where(BehaviorWindow.user_id == actor.user_id).order_by(BehaviorWindow.measured_at)).all()
     usable = [window for window in windows if "ok" in window.quality_flags and not window.synthetic]
     if len(usable) < 5:
         raise HTTPException(422, "at least five non-synthetic, usable windows are required")
-    pipeline = train_pipeline(body.model_type, [window.features for window in usable])
+    try:
+        split = session_grouped_split({window.session_id for window in usable})
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    training_windows = [window for window in usable if window.session_id in split.train]
+    if len(training_windows) < 5:
+        raise HTTPException(
+            422,
+            "at least five usable windows are required in the training-session split",
+        )
+    pipeline = train_pipeline(body.model_type, [window.features for window in training_windows])
     stored = save_trusted_model(pipeline, actor.user_id, body.model_type)
     model = ModelVersion(
         user_id=actor.user_id,
@@ -602,14 +746,82 @@ def train_model(
         artifact_name=stored["artifact"],
         artifact_hash=stored["sha256"],
         feature_schema_version=stored["schema"],
-        training_manifest={"usable_windows": len(usable), "synthetic": False, "session_ids": sorted({window.session_id for window in usable})},
-        validation_summary={"status": "candidate_not_evaluated"},
+        training_manifest={
+            "usable_windows": len(usable),
+            "training_windows": len(training_windows),
+            "synthetic": False,
+            "split_seed": 42,
+            "split_manifest": split.manifest(),
+        },
+        validation_summary={"status": "pending_session_grouped_evaluation"},
     )
     db.add(model)
     db.flush()
     db.add(AuditEvent(correlation_id="model-train", actor_user_id=actor.user_id, event_type="model_candidate_created", payload={"model_id": model.id, "model_type": body.model_type, "windows": len(usable)}))
     db.commit()
     return {"id": model.id, "lifecycle_state": model.lifecycle_state, "training_manifest": model.training_manifest}
+
+
+@app.post("/api/v1/models/{model_id}/evaluate")
+def evaluate_model(
+    model_id: UUID,
+    body: ModelEvaluateIn,
+    actor: Session = Depends(require_actor),
+    _: None = Depends(require_csrf),
+    db: DbSession = Depends(db_session),
+):
+    """Evaluate only held-out sessions; genuine-only data cannot yield impostor metrics."""
+    require_admin(actor, db)
+    model = db.get(ModelVersion, str(model_id))
+    if not model or model.lifecycle_state != "candidate":
+        raise HTTPException(409, "candidate model required")
+    manifest = model.training_manifest.get("split_manifest", {})
+    try:
+        train_sessions = set(manifest["train_sessions"])
+        validation_sessions = set(manifest["validation_sessions"])
+        test_sessions = set(manifest["test_sessions"])
+        assert_session_disjoint(train_sessions, validation_sessions, test_sessions)
+        if not train_sessions or not validation_sessions or not test_sessions:
+            raise ValueError("all split partitions must be non-empty")
+    except (KeyError, TypeError, ValueError) as exc:
+        raise HTTPException(409, "candidate lacks a valid session-grouped training manifest") from exc
+    if body.split_seed != model.training_manifest.get("split_seed"):
+        raise HTTPException(409, "evaluation must use the candidate training split seed")
+    windows = db.scalars(
+        select(BehaviorWindow)
+        .where(
+            BehaviorWindow.user_id == model.user_id,
+            BehaviorWindow.synthetic.is_(False),
+        )
+        .order_by(BehaviorWindow.measured_at)
+    ).all()
+    usable = [window for window in windows if "ok" in window.quality_flags]
+    validation = [window.features for window in usable if window.session_id in validation_sessions]
+    test = [window.features for window in usable if window.session_id in test_sessions]
+    try:
+        artifact = load_trusted_model(model.artifact_name, model.artifact_hash)
+        evaluation = {
+            "status": "evaluated_session_grouped",
+            "split_seed": body.split_seed,
+            "split_manifest": manifest,
+            "validation_score_distribution": score_distribution(artifact["pipeline"], validation),
+            "test_score_distribution": score_distribution(artifact["pipeline"], test),
+            "metrics_available": False,
+            "metrics_reason": "genuine-only held-out data cannot establish impostor-positive metrics",
+        }
+    except (ValueError, OSError, KeyError) as exc:
+        raise HTTPException(409, "candidate artifact or held-out evaluation data is unavailable") from exc
+    model.validation_summary = evaluation
+    db.add(
+        AuditEvent(
+            correlation_id="model-evaluate",
+            actor_user_id=actor.user_id,
+            event_type="model_session_grouped_evaluated",
+            payload={"model_id": model.id, "validation_windows": len(validation), "test_windows": len(test)},
+        )
+    )
+    db.commit()
+    return evaluation
 
 
 @app.post("/api/v1/models/{model_id}/promote")
@@ -620,20 +832,136 @@ def promote_model(
     _: None = Depends(require_csrf),
     db: DbSession = Depends(db_session),
 ):
-    if not is_admin(actor, db):
-        raise HTTPException(403, "admin role required")
+    require_admin(actor, db)
     model = db.get(ModelVersion, str(model_id))
     if not model or model.lifecycle_state != "candidate":
         raise HTTPException(409, "candidate model required")
+    if model.validation_summary.get("status") != "evaluated_session_grouped":
+        raise HTTPException(409, "server-side session-grouped evaluation required before promotion")
     prior = db.scalars(select(ModelVersion).where(ModelVersion.user_id == model.user_id, ModelVersion.lifecycle_state == "active")).all()
     for previous in prior:
         previous.lifecycle_state = "retired"
     model.lifecycle_state = "active"
-    model.validation_summary = body.model_dump()
+    model.validation_summary = {
+        **model.validation_summary,
+        "promotion_authorization": body.model_dump(),
+    }
     model.promoted_at = datetime.now(timezone.utc)
     db.add(AuditEvent(correlation_id="model-promote", actor_user_id=actor.user_id, event_type="model_promoted", payload={"model_id": model.id, "validation_manifest": body.validation_manifest}))
     db.commit()
     return {"id": model.id, "lifecycle_state": model.lifecycle_state}
+
+
+@app.post("/api/v1/reports/export", status_code=201)
+def create_research_manifest_export(
+    body: ExportRequestIn,
+    actor: Session = Depends(require_actor),
+    _: None = Depends(require_csrf),
+    db: DbSession = Depends(db_session),
+):
+    """Create a pseudonymous manifest for participants with active export consent."""
+    require_admin(actor, db)
+    eligible_user_ids = set(
+        db.scalars(
+            select(ConsentRecord.user_id).where(
+                ConsentRecord.active.is_(True),
+                ConsentRecord.export_eligible.is_(True),
+            )
+        ).all()
+    )
+    users = db.scalars(
+        select(User).where(User.id.in_(eligible_user_ids), User.role == "participant")
+    ).all()
+    windows = db.scalars(
+        select(BehaviorWindow).where(
+            BehaviorWindow.user_id.in_(eligible_user_ids),
+            BehaviorWindow.synthetic.is_(False),
+        )
+    ).all()
+    counts: dict[str, int] = {}
+    for window in windows:
+        counts[window.user_id] = counts.get(window.user_id, 0) + 1
+    job = ExportJob(
+        requested_by=actor.user_id,
+        status="creating",
+        export_kind=body.export_kind,
+        filters={"synthetic": False, "active_export_consent": True},
+        consent_checked=True,
+    )
+    db.add(job)
+    db.flush()
+    rows = [
+        {
+            "pseudonym": user.pseudonym,
+            "enrollment_state": user.enrollment_state,
+            "eligible_non_synthetic_window_count": counts.get(user.id, 0),
+            "data_classification": "consent-eligible-research-metadata",
+        }
+        for user in users
+    ]
+    try:
+        artifact = write_research_manifest(job.id, rows)
+    except OSError as exc:
+        db.rollback()
+        raise HTTPException(503, "export storage unavailable") from exc
+    job.status = "completed"
+    job.artifact_name = str(artifact["artifact_name"])
+    job.artifact_hash = str(artifact["artifact_hash"])
+    job.row_count = int(artifact["row_count"])
+    db.add(
+        AuditEvent(
+            correlation_id="research-export",
+            actor_user_id=actor.user_id,
+            event_type="research_export_completed",
+            payload={"export_job_id": job.id, "kind": job.export_kind, "row_count": job.row_count},
+        )
+    )
+    db.commit()
+    return {
+        "id": job.id,
+        "status": job.status,
+        "export_kind": job.export_kind,
+        "row_count": job.row_count,
+        "consent_checked": job.consent_checked,
+        "download_path": f"/api/v1/reports/exports/{job.id}/download",
+    }
+
+
+@app.get("/api/v1/reports/exports/{job_id}")
+def get_export_job(
+    job_id: UUID,
+    actor: Session = Depends(require_actor),
+    db: DbSession = Depends(db_session),
+):
+    require_admin(actor, db)
+    job = db.get(ExportJob, str(job_id))
+    if not job:
+        raise HTTPException(404, "export job not found")
+    return {
+        "id": job.id,
+        "status": job.status,
+        "export_kind": job.export_kind,
+        "row_count": job.row_count,
+        "consent_checked": job.consent_checked,
+        "download_available": bool(job.artifact_name and job.artifact_hash),
+    }
+
+
+@app.get("/api/v1/reports/exports/{job_id}/download")
+def download_export(
+    job_id: UUID,
+    actor: Session = Depends(require_actor),
+    db: DbSession = Depends(db_session),
+):
+    require_admin(actor, db)
+    job = db.get(ExportJob, str(job_id))
+    if not job or job.status != "completed" or not job.artifact_name or not job.artifact_hash:
+        raise HTTPException(404, "completed export not found")
+    try:
+        artifact = load_export(job.artifact_name, job.artifact_hash)
+    except ValueError as exc:
+        raise HTTPException(409, "export artifact integrity check failed") from exc
+    return FileResponse(artifact, media_type="text/csv", filename=job.artifact_name)
 
 
 @app.post("/api/v1/sessions/{session_id}/revoke")

@@ -1,0 +1,2 @@
+# Phase 05 — Professional styling engine
+Governed by `../CODEX_MASTER_PROMPT.md`. Inputs: catalogue model and rule spec. Outputs: versioned deterministic compatibility/scoring/explanations, professional/creative modes, authoring CLI and fixtures. Modules: core:rules. IDs: RULE-01. Accept: hard/soft distinction; mandated adversarial examples pass or reject correctly; no unsupported AI claims. Test: comprehensive unit/property regression suite. Dependency: Phase 3/4. Checkpoint: build/test/matrix.

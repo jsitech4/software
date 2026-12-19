@@ -1,0 +1,14 @@
+# Controlled local research overlay. Use only with a separate Compose project
+# and research/runtime/.env; see docs/local-research-environment.md.
+services:
+  keycloak:
+    volumes:
+      - ./infra/research/realm.research.json:/opt/keycloak/data/import/realm.json:ro
+      - keycloak-data:/opt/keycloak/data
+  caddy:
+    # Loopback binding prevents the study portal from being reachable from the
+    # local network or the public internet. Participants use the supervised PC.
+    # !override is required because Compose otherwise appends this mapping to
+    # the development overlay's public port-80 binding.
+    ports: !override
+      - "127.0.0.1:${RESEARCH_PORT:?set RESEARCH_PORT in research/runtime/.env}:80"
